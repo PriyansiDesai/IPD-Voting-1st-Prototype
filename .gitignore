@@ -3,14 +3,25 @@ __pycache__/
 *.py[cod]
 *$py.class
 
+# Test & coverage caches
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.hypothesis/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+pytestdebug.log
+
 # Archives
 *.zip
 *.tar.gz
+IPD-Voting-current.zip
 
 # Environment
 .env
 .venv/
 venv/
-
-__pycache__/
-*.zip
