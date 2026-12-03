@@ -25,6 +25,15 @@ from voting.voting_engine import (
     OptionNotAssignedError,
     VotingError,
 )
+from voting.pqc_mlkem import (
+    CRYPTO_MODE_BB84_FERNET,
+    CRYPTO_MODE_MLKEM_AES256GCM,
+    DEFAULT_MLKEM_ALG,
+    AuthenticatedElectionPublicKey,
+    load_authenticated_public_key_from_file,
+)
+from cryptography.hazmat.primitives import serialization
+from pathlib import Path
 
 app = FastAPI(title="Voting M2 API")
 
@@ -38,11 +47,57 @@ def simulation_auth_key_provider(req_len: int) -> bytes:
     """
     return os.urandom(max(req_len, 16 + MAX_FRAMES * 16))
 
-def create_default_engine():
-    return VotingEngine(
-        use_postgres=True,
-        auth_key_provider=simulation_auth_key_provider
+
+def _load_configured_mlkem_public_key() -> AuthenticatedElectionPublicKey:
+    """
+    Loads and authenticates the election ML-KEM public key from explicit configuration.
+    Never loads or stores private decapsulation keys in the runtime API.
+    """
+    bundle_path = os.environ.get("MLKEM_PUBLIC_KEY_BUNDLE_PATH")
+    verify_key_path = os.environ.get("MLKEM_AUTHORITY_VERIFY_KEY_PATH")
+    if bundle_path:
+        if not verify_key_path:
+            raise VotingError(
+                "MLKEM_AUTHORITY_VERIFY_KEY_PATH is required to authenticate MLKEM_PUBLIC_KEY_BUNDLE_PATH."
+            )
+        verify_key = serialization.load_pem_public_key(Path(verify_key_path).read_bytes())
+        return load_authenticated_public_key_from_file(
+            bundle_path,
+            authority_verify_key=verify_key,
+        )
+
+    pk_path = os.environ.get("MLKEM_PUBLIC_KEY_PATH")
+    pk_sha256 = os.environ.get("MLKEM_PUBLIC_KEY_SHA256")
+    kem_alg = os.environ.get("MLKEM_ALG", DEFAULT_MLKEM_ALG)
+    if pk_path and pk_sha256:
+        return load_authenticated_public_key_from_file(
+            pk_path,
+            expected_fingerprint_sha256=pk_sha256,
+            kem_alg=kem_alg,
+        )
+
+    raise VotingError(
+        "mlkem_aes256gcm mode requires authenticated public key configuration "
+        "(MLKEM_PUBLIC_KEY_BUNDLE_PATH + MLKEM_AUTHORITY_VERIFY_KEY_PATH, or "
+        "MLKEM_PUBLIC_KEY_PATH + MLKEM_PUBLIC_KEY_SHA256)."
     )
+
+
+def create_default_engine():
+    crypto_mode = os.environ.get("VOTING_CRYPTO_MODE", CRYPTO_MODE_BB84_FERNET).strip()
+    if crypto_mode == CRYPTO_MODE_BB84_FERNET:
+        return VotingEngine(
+            use_postgres=True,
+            auth_key_provider=simulation_auth_key_provider,
+        )
+    if crypto_mode == CRYPTO_MODE_MLKEM_AES256GCM:
+        auth_pk = _load_configured_mlkem_public_key()
+        return VotingEngine(
+            use_postgres=True,
+            crypto_mode=CRYPTO_MODE_MLKEM_AES256GCM,
+            mlkem_public_key=auth_pk,
+        )
+    raise VotingError(f"Unsupported VOTING_CRYPTO_MODE '{crypto_mode}'.")
 
 # Instantiate a global engine; using PostgreSQL backed engine as requested.
 # The endpoint should be synchronous to avoid event loop issues with psycopg2.

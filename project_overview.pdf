@@ -9,17 +9,17 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>
 endobj
 4 0 obj
-<< /Length 6380 >>
+<< /Length 4727 >>
 stream
 0.31 0.27 0.90 rg
 0 813.89 595.28 28 re f
 1 1 1 rg
 BT /F2 8.5 Tf 42 823.89 Td (Quantum-Safe Voting System) Tj ET
-BT /F1 8.5 Tf 368.48 823.89 Td (Project Overview \(Pre-M5 Corrected Status\)) Tj ET
+BT /F1 8.5 Tf 416.88 823.89 Td (Project Overview \(M1-M5 Status\)) Tj ET
 0.26 0.22 0.79 rg
 BT /F2 18 Tf 83.89 787.89 Td (Quantum-Safe Voting System - Project Overview) Tj ET
 0.39 0.45 0.55 rg
-BT /F1 9.5 Tf 141.64 769.89 Td (M1-M4 Architecture | Simulation Scope | Corrected Security Claims) Tj ET
+BT /F1 9.5 Tf 136.84 769.89 Td (M1-M5 Architecture | Explicit Crypto Modes | Simulation & PQC Scope) Tj ET
 0.31 0.27 0.90 RG 1.2 w
 42 755.89 m 553.28 755.89 l S
 0.99 0.95 0.95 rg
@@ -29,357 +29,199 @@ BT /F1 9.5 Tf 141.64 769.89 Td (M1-M4 Architecture | Simulation Scope | Correcte
 0.86 0.15 0.15 rg
 42 649.39 4 92.50 re f
 0.50 0.11 0.11 rg
-BT /F2 10 Tf 52 726.89 Td (OUTDATED 1ST-PROTOTYPE OVERVIEW SUPERSEDED \(PRE-M5 REVISION\)) Tj ET
-BT /F1 9 Tf 52 712.89 Td (The previous project_overview.pdf described only the initial 4-file prototype \(vol1-vol4) Tj ET
-BT /F1 9 Tf 52 700.39 Td (+ demo1.py\) and contained outdated or inaccurate technical claims regarding Post-Quantum) Tj ET
-BT /F1 9 Tf 52 687.89 Td (Cryptography \(Fernet/PQC\), key derivation, BB84 physical-layer eavesdropping, and) Tj ET
-BT /F1 9 Tf 52 675.39 Td (upcoming roadmap items. This revision corrects those claims to match the implemented) Tj ET
-BT /F1 9 Tf 52 662.89 Td (M1-M4 codebase.) Tj ET
+BT /F2 10 Tf 52 726.89 Td (EXPLICIT CRYPTOGRAPHIC MODES \(M5 UPDATE - SUPERSEDES 1ST-PROTOTYPE OVERVIEW\)) Tj ET
+BT /F1 9 Tf 52 712.89 Td (The system supports two separate, non-fallback cryptographic modes: \(1\) bb84_fernet) Tj ET
+BT /F1 9 Tf 52 700.39 Td (\(M2-M4: Qiskit AerSimulator BB84 + HKDF-SHA256 + symmetric Fernet AES-128-CBC/HMAC-) Tj ET
+BT /F1 9 Tf 52 687.89 Td (SHA256\), which is neither physical QKD nor PQC; and \(2\) mlkem_aes256gcm \(M5: NIST FIPS) Tj ET
+BT /F1 9 Tf 52 675.39 Td (203 ML-KEM key establishment + HKDF-SHA256 + symmetric AES-256-GCM ballot encryption\).) Tj ET
+BT /F1 9 Tf 52 662.89 Td (Secrets are never combined across modes.) Tj ET
 0.26 0.22 0.79 rg
-BT /F2 12 Tf 42 635.39 Td (1. Corrections to Outdated 1st-Prototype Claims) Tj ET
+BT /F2 12 Tf 42 635.39 Td (1. Explicit Modes Comparison \(M1-M5\)) Tj ET
 0.80 0.84 0.90 RG 0.7 w
 42 630.39 m 553.28 630.39 l S
 0.31 0.27 0.90 rg
 42 599.39 511.00 18 re f
 1 1 1 rg
-BT /F2 8.8 Tf 47.00 604.89 Td (Topic) Tj ET
-BT /F2 8.8 Tf 152.00 604.89 Td (Outdated 1st-Prototype Claim) Tj ET
-BT /F2 8.8 Tf 342.00 604.89 Td (Actual M1-M4 Implementation) Tj ET
+BT /F2 8.8 Tf 47.00 604.89 Td (Aspect) Tj ET
+BT /F2 8.8 Tf 152.00 604.89 Td (bb84_fernet \(M2-M4 Default\)) Tj ET
+BT /F2 8.8 Tf 348.00 604.89 Td (mlkem_aes256gcm \(M5 Post-Quantum KEM\)) Tj ET
 0.80 0.84 0.88 RG 0.5 w
-42.00 503.39 105.00 96.00 re S
-147.00 503.39 190.00 96.00 re S
-337.00 503.39 216.00 96.00 re S
+42.00 558.39 105.00 41.00 re S
+147.00 558.39 196.00 41.00 re S
+343.00 558.39 210.00 41.00 re S
 0.12 0.16 0.23 rg
-BT /F2 8.3 Tf 47.00 587.39 Td (Fernet / PQC) Tj ET
-BT /F2 8.3 Tf 47.00 576.39 Td (\(vol3_pqc.py\)) Tj ET
+BT /F2 8.3 Tf 47.00 587.39 Td (Key Establishment) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 152.00 587.39 Td (OUTDATED: Described vol3_pqc.py as) Tj ET
-BT /F1 8.3 Tf 152.00 576.39 Td ('Post-Quantum Encryption \(PQC\)' and) Tj ET
-BT /F1 8.3 Tf 152.00 565.39 Td (claimed SHA-256 stretched a short BB84) Tj ET
-BT /F1 8.3 Tf 152.00 554.39 Td (key into a '256-bit AES key'.) Tj ET
+BT /F1 8.3 Tf 152.00 587.39 Td (Simulated BB84 QKD \(vol2_bb84.py\) using) Tj ET
+BT /F1 8.3 Tf 152.00 576.39 Td (Qiskit AerSimulator + in-memory) Tj ET
+BT /F1 8.3 Tf 152.00 565.39 Td (WegmanCarterMAC. Not physical QKD.) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 342.00 587.39 Td (CORRECTED: Implements standard symmetric) Tj ET
-BT /F1 8.3 Tf 342.00 576.39 Td (authenticated encryption using Fernet) Tj ET
-BT /F1 8.3 Tf 342.00 565.39 Td (\(AES-128-CBC + HMAC-SHA256\) with HKDF-SHA256) Tj ET
-BT /F1 8.3 Tf 342.00 554.39 Td (key derivation and domain separation) Tj ET
-BT /F1 8.3 Tf 342.00 543.39 Td (\(BALLOT_ENCRYPTION_INFO\). It is NOT NIST PQC) Tj ET
-BT /F1 8.3 Tf 342.00 532.39 Td (\(such as ML-KEM or ML-DSA\). A 256-bit input) Tj ET
-BT /F1 8.3 Tf 342.00 521.39 Td (key gives ~128-bit security against Grover's) Tj ET
-BT /F1 8.3 Tf 342.00 510.39 Td (search.) Tj ET
+BT /F1 8.3 Tf 348.00 587.39 Td (NIST FIPS 203 ML-KEM \(ML-KEM-768 default, or) Tj ET
+BT /F1 8.3 Tf 348.00 576.39 Td (ML-KEM-1024\) via cryptography>=48.0.0 using) Tj ET
+BT /F1 8.3 Tf 348.00 565.39 Td (an authenticated election public key.) Tj ET
 0.97 0.98 0.99 rg
-42 385.39 511.00 118.00 re f
+42 506.39 511.00 52.00 re f
 0.80 0.84 0.88 RG 0.5 w
-42.00 385.39 105.00 118.00 re S
-147.00 385.39 190.00 118.00 re S
-337.00 385.39 216.00 118.00 re S
+42.00 506.39 105.00 52.00 re S
+147.00 506.39 196.00 52.00 re S
+343.00 506.39 210.00 52.00 re S
 0.12 0.16 0.23 rg
-BT /F2 8.3 Tf 47.00 491.39 Td (BB84 & Eavesdropping) Tj ET
-BT /F2 8.3 Tf 47.00 480.39 Td (\(vol2_bb84.py\)) Tj ET
+BT /F2 8.3 Tf 47.00 546.39 Td (Key Derivation &) Tj ET
+BT /F2 8.3 Tf 47.00 535.39 Td (Ballot Cipher) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 152.00 491.39 Td (OUTDATED: Claimed BB84 was 'provably) Tj ET
-BT /F1 8.3 Tf 152.00 480.39 Td (secure by the laws of quantum mechanics') Tj ET
-BT /F1 8.3 Tf 152.00 469.39 Td (with eavesdropping 'detectable by) Tj ET
-BT /F1 8.3 Tf 152.00 458.39 Td (physics', while listing eavesdropping) Tj ET
-BT /F1 8.3 Tf 152.00 447.39 Td (detection as 'Planned'.) Tj ET
+BT /F1 8.3 Tf 152.00 546.39 Td (HKDF-SHA256 -> Fernet \(AES-128-CBC +) Tj ET
+BT /F1 8.3 Tf 152.00 535.39 Td (HMAC-SHA256\) in vol3_pqc.py. Fernet is) Tj ET
+BT /F1 8.3 Tf 152.00 524.39 Td (symmetric crypto, NOT PQC.) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 342.00 491.39 Td (CORRECTED: Runs strictly as a local software) Tj ET
-BT /F1 8.3 Tf 342.00 480.39 Td (simulation \(Qiskit AerSimulator + in-memory) Tj ET
-BT /F1 8.3 Tf 342.00 469.39 Td (WegmanCarterMAC classical channel\) with NO) Tj ET
-BT /F1 8.3 Tf 342.00 458.39 Td (physical quantum hardware or physical-layer) Tj ET
-BT /F1 8.3 Tf 342.00 447.39 Td (guarantees. Simulated intercept-resend) Tj ET
-BT /F1 8.3 Tf 342.00 436.39 Td (eavesdropping detection \(QBER parameter) Tj ET
-BT /F1 8.3 Tf 342.00 425.39 Td (estimation & threshold abort\), finite-key) Tj ET
-BT /F1 8.3 Tf 342.00 414.39 Td (bounds, Cascade reconciliation, and Toeplitz) Tj ET
-BT /F1 8.3 Tf 342.00 403.39 Td (PA are already implemented in) Tj ET
-BT /F1 8.3 Tf 342.00 392.39 Td (run_secure_bb84\(\).) Tj ET
+BT /F1 8.3 Tf 348.00 546.39 Td (HKDF-SHA256 -> 256-bit AES-256-GCM key in) Tj ET
+BT /F1 8.3 Tf 348.00 535.39 Td (voting/pqc_mlkem.py. ML-KEM establishes key) Tj ET
+BT /F1 8.3 Tf 348.00 524.39 Td (material; AES-256-GCM is symmetric AEAD \(not) Tj ET
+BT /F1 8.3 Tf 348.00 513.39 Td (PQC\).) Tj ET
 0.80 0.84 0.88 RG 0.5 w
-42.00 311.39 105.00 74.00 re S
-147.00 311.39 190.00 74.00 re S
-337.00 311.39 216.00 74.00 re S
+42.00 454.39 105.00 52.00 re S
+147.00 454.39 196.00 52.00 re S
+343.00 454.39 210.00 52.00 re S
 0.12 0.16 0.23 rg
-BT /F2 8.3 Tf 47.00 373.39 Td (Multi-Voter Support &) Tj ET
-BT /F2 8.3 Tf 47.00 362.39 Td (Integration) Tj ET
+BT /F2 8.3 Tf 47.00 494.39 Td (Stored Payload &) Tj ET
+BT /F2 8.3 Tf 47.00 483.39 Td (Private Key) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 152.00 373.39 Td (OUTDATED: Stated modules 'connect) Tj ET
-BT /F1 8.3 Tf 152.00 362.39 Td (together only in demo1.py' and listed) Tj ET
-BT /F1 8.3 Tf 152.00 351.39 Td (multi-voter support as 'Planned'.) Tj ET
+BT /F1 8.3 Tf 152.00 494.39 Td (Hex-encoded Fernet token; ephemeral BB84) Tj ET
+BT /F1 8.3 Tf 152.00 483.39 Td (key in prototype memory) Tj ET
+BT /F1 8.3 Tf 152.00 472.39 Td (\(_prototype_keystore\).) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 342.00 373.39 Td (CORRECTED: Multi-voter, multi-session voting) Tj ET
-BT /F1 8.3 Tf 342.00 362.39 Td (is implemented in voting/voting_engine.py and) Tj ET
-BT /F1 8.3 Tf 342.00 351.39 Td (exposed via FastAPI \(api.py,) Tj ET
-BT /F1 8.3 Tf 342.00 340.39 Td (provisioning_api.py\) with PostgreSQL) Tj ET
-BT /F1 8.3 Tf 342.00 329.39 Td (persistence \(voting/postgres_db.py, migrations) Tj ET
-BT /F1 8.3 Tf 342.00 318.39 Td (001-006\).) Tj ET
+BT /F1 8.3 Tf 348.00 494.39 Td (Versioned JSON envelope \(m5-mlkem-) Tj ET
+BT /F1 8.3 Tf 348.00 483.39 Td (aes256gcm-v1\) in PostgreSQL TEXT / Block.) Tj ET
+BT /F1 8.3 Tf 348.00 472.39 Td (External ML-KEM private key stays outside) Tj ET
+BT /F1 8.3 Tf 348.00 461.39 Td (DB, source, and logs.) Tj ET
 0.97 0.98 0.99 rg
-42 248.39 511.00 63.00 re f
+42 413.39 511.00 41.00 re f
 0.80 0.84 0.88 RG 0.5 w
-42.00 248.39 105.00 63.00 re S
-147.00 248.39 190.00 63.00 re S
-337.00 248.39 216.00 63.00 re S
+42.00 413.39 105.00 41.00 re S
+147.00 413.39 196.00 41.00 re S
+343.00 413.39 210.00 41.00 re S
 0.12 0.16 0.23 rg
-BT /F2 8.3 Tf 47.00 299.39 Td (Testing & Remaining) Tj ET
-BT /F2 8.3 Tf 47.00 288.39 Td (Gaps) Tj ET
+BT /F2 8.3 Tf 47.00 442.39 Td (Fallback & Mixing) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 152.00 299.39 Td (OUTDATED: Claimed plain Python) Tj ET
-BT /F1 8.3 Tf 152.00 288.39 Td (assert/print tests with no pytest) Tj ET
-BT /F1 8.3 Tf 152.00 277.39 Td (dependency, and listed Streamlit UI +) Tj ET
-BT /F1 8.3 Tf 152.00 266.39 Td (ML-KEM/ML-DSA as 'What's Coming Next'.) Tj ET
+BT /F1 8.3 Tf 152.00 442.39 Td (Fails closed on BB84 abort; never falls) Tj ET
+BT /F1 8.3 Tf 152.00 431.39 Td (back to ML-KEM.) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 342.00 299.39 Td (CORRECTED: Tests use Python unittest \(plus) Tj ET
-BT /F1 8.3 Tf 342.00 288.39 Td (pytest in requirements.txt and) Tj ET
-BT /F1 8.3 Tf 342.00 277.39 Td (voting/test_ballot_encoding.py\). True ML-) Tj ET
-BT /F1 8.3 Tf 342.00 266.39 Td (KEM/ML-DSA PQC and a Streamlit UI are not) Tj ET
-BT /F1 8.3 Tf 342.00 255.39 Td (implemented in M1-M4.) Tj ET
+BT /F1 8.3 Tf 348.00 442.39 Td (Fails closed on unauthenticated/invalid key;) Tj ET
+BT /F1 8.3 Tf 348.00 431.39 Td (never falls back to BB84/Fernet or combines) Tj ET
+BT /F1 8.3 Tf 348.00 420.39 Td (secrets.) Tj ET
 0.31 0.27 0.90 rg
 0 0 595.28 24 re f
 1 1 1 rg
-BT /F1 8.5 Tf 272.89 8.5 Td (Page 1 of 3) Tj ET
+BT /F1 8.5 Tf 272.89 8.5 Td (Page 1 of 2) Tj ET
 endstream
 endobj
 5 0 obj
-<< /Type /Page /Parent 10 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 4 0 R >>
+<< /Type /Page /Parent 8 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 4 0 R >>
 endobj
 6 0 obj
-<< /Length 7680 >>
+<< /Length 5601 >>
 stream
 0.31 0.27 0.90 rg
 0 813.89 595.28 28 re f
 1 1 1 rg
 BT /F2 8.5 Tf 42 823.89 Td (Quantum-Safe Voting System) Tj ET
-BT /F1 8.5 Tf 368.48 823.89 Td (Project Overview \(Pre-M5 Corrected Status\)) Tj ET
+BT /F1 8.5 Tf 416.88 823.89 Td (Project Overview \(M1-M5 Status\)) Tj ET
 0.26 0.22 0.79 rg
-BT /F2 12 Tf 42 783.89 Td (2. Current Repository Structure \(M1-M4\)) Tj ET
+BT /F2 12 Tf 42 783.89 Td (2. Current Repository Structure \(M1-M5\)) Tj ET
 0.80 0.84 0.90 RG 0.7 w
 42 778.89 m 553.28 778.89 l S
 0.08 0.10 0.17 rg
-42 489.39 511.28 276.50 re f
+42 531.39 511.28 234.50 re f
 0.89 0.91 0.94 rg
-BT /F3 7.7 Tf 51 753.89 Td (IPD-Voting-1st-Prototype-main/) Tj ET
+BT /F3 7.7 Tf 51 753.89 Td (IPD-Voting/) Tj ET
 BT /F3 7.7 Tf 51 743.39 Td (|-- vol1_encoding.py                 # Standalone Qiskit ballot encoding prototype) Tj ET
 BT /F3 7.7 Tf 51 732.89 Td (|-- vol2_bb84.py                     # Simulated BB84 QKD + Tomamichel finite-key + Cascade + Toeplitz PA) Tj ET
-BT /F3 7.7 Tf 51 722.39 Td (|-- vol3_pqc.py                      # Symmetric ballot encryption: HKDF-SHA256 + Fernet \(AES-128-CBC+HMAC\)) Tj ET
+BT /F3 7.7 Tf 51 722.39 Td (|-- vol3_pqc.py                      # bb84_fernet mode: HKDF-SHA256 + Fernet \(AES-128-CBC+HMAC, NOT PQC\)) Tj ET
 BT /F3 7.7 Tf 51 711.89 Td (|-- vol4_blockchain.py               # Pure-Python SHA-256 hash-linked block ledger) Tj ET
-BT /F3 7.7 Tf 51 701.39 Td (|-- api.py                           # FastAPI voting API \(OIDC/JWT auth, PostgreSQL-backed VotingEngine\)) Tj ET
+BT /F3 7.7 Tf 51 701.39 Td (|-- api.py                           # FastAPI voting API \(OIDC/JWT, explicit VOTING_CRYPTO_MODE\)) Tj ET
 BT /F3 7.7 Tf 51 690.89 Td (|-- provisioning_api.py              # FastAPI out-of-band voter identity provisioning API) Tj ET
 BT /F3 7.7 Tf 51 680.39 Td (|-- admin_cli.py                     # CLI to issue single-use provisioning tokens) Tj ET
-BT /F3 7.7 Tf 51 669.89 Td (|-- demo1.py                         # Original 1st-prototype single-vote end-to-end demo) Tj ET
-BT /F3 7.7 Tf 51 659.39 Td (|-- presentation_demo.py             # M3->M4->Encryption demo \(clean vs. eavesdropped QBER abort\)) Tj ET
-BT /F3 7.7 Tf 51 648.89 Td (|-- api_presentation_demo.py         # Interactive FastAPI/PostgreSQL presentation demo) Tj ET
-BT /F3 7.7 Tf 51 638.39 Td (|-- benchmark_voting.py              # 300-400 vote pipeline benchmark) Tj ET
-BT /F3 7.7 Tf 51 627.89 Td (|-- requirements.txt                 # psycopg2-binary, fastapi, uvicorn, httpx, pydantic, pytest, PyJWT) Tj ET
-BT /F3 7.7 Tf 51 617.39 Td (|-- voting/) Tj ET
-BT /F3 7.7 Tf 51 606.89 Td (|   |-- voting_engine.py             # Multi-session VotingEngine \(in-memory or PostgresVotingRepository\)) Tj ET
-BT /F3 7.7 Tf 51 596.39 Td (|   |-- ballot_encoding.py           # Deterministic MSB-first ballot encoding \(M3-v1\) + Qiskit circuit) Tj ET
-BT /F3 7.7 Tf 51 585.89 Td (|   |-- classical_channel.py         # In-memory Wegman-Carter MAC \(GF\(2^128\)\) channel simulation) Tj ET
-BT /F3 7.7 Tf 51 575.39 Td (|   |-- postgres_db.py               # PostgreSQL pool, migration runner, ledger & audit persistence) Tj ET
-BT /F3 7.7 Tf 51 564.89 Td (|   |-- setup_db.py                  # Database schema setup & CSV seeding script) Tj ET
-BT /F3 7.7 Tf 51 554.39 Td (|   |-- admin_provisioning_repo.py   # Provisioning token & voter_identities repository) Tj ET
-BT /F3 7.7 Tf 51 543.89 Td (|   +-- migrations/001..006*.sql     # Schema migrations \(initial, ledger hash, audit, identities, etc.\)) Tj ET
-BT /F3 7.7 Tf 51 533.39 Td (|-- simulation/generate_synthetic_data.py  # M1 synthetic dataset generator \(400 voters, sessions\)) Tj ET
-BT /F3 7.7 Tf 51 522.89 Td (|-- data/*.csv                       # Synthetic voters, candidates, options, sessions, assignments) Tj ET
-BT /F3 7.7 Tf 51 512.39 Td (|-- docs/                            # DATABASE_ROLES.md, BACKUP_RESTORE.md) Tj ET
-BT /F3 7.7 Tf 51 501.89 Td (+-- test_*.py, voting/test_*.py      # Unit and integration test suites) Tj ET
+BT /F3 7.7 Tf 51 669.89 Td (|-- tally_cli.py                     # M5 authorized offline tallying CLI \(external ML-KEM private key\)) Tj ET
+BT /F3 7.7 Tf 51 659.39 Td (|-- demo1.py / presentation_demo.py / api_presentation_demo.py / benchmark_voting.py) Tj ET
+BT /F3 7.7 Tf 51 648.89 Td (|-- requirements.txt                 # psycopg2-binary, cryptography>=48.0.0, fastapi, PyJWT, pytest, etc.) Tj ET
+BT /F3 7.7 Tf 51 638.39 Td (|-- voting/) Tj ET
+BT /F3 7.7 Tf 51 627.89 Td (|   |-- voting_engine.py             # Multi-session VotingEngine \(bb84_fernet & mlkem_aes256gcm modes\)) Tj ET
+BT /F3 7.7 Tf 51 617.39 Td (|   |-- pqc_mlkem.py                 # M5: FIPS 203 ML-KEM + HKDF-SHA256 + AES-256-GCM + bundle auth) Tj ET
+BT /F3 7.7 Tf 51 606.89 Td (|   |-- ballot_encoding.py           # Deterministic MSB-first ballot encoding \(M3-v1\) + Qiskit circuit) Tj ET
+BT /F3 7.7 Tf 51 596.39 Td (|   |-- classical_channel.py         # In-memory Wegman-Carter MAC \(GF\(2^128\)\) channel simulation) Tj ET
+BT /F3 7.7 Tf 51 585.89 Td (|   |-- postgres_db.py               # PostgreSQL pool, migration runner, ballots & audit persistence) Tj ET
+BT /F3 7.7 Tf 51 575.39 Td (|   |-- setup_db.py / admin_provisioning_repo.py / migrations/001..006*.sql) Tj ET
+BT /F3 7.7 Tf 51 564.89 Td (|-- simulation/generate_synthetic_data.py & data/*.csv) Tj ET
+BT /F3 7.7 Tf 51 554.39 Td (|-- docs/                            # CRYPTOGRAPHY_MODES.md, DATABASE_ROLES.md, BACKUP_RESTORE.md) Tj ET
+BT /F3 7.7 Tf 51 543.89 Td (+-- test_*.py, voting/test_*.py      # Unit & integration suites \(including voting/test_pqc_mlkem.py\)) Tj ET
 0.26 0.22 0.79 rg
-BT /F2 12 Tf 42 475.39 Td (3. Implemented Pipeline & Verified Security Scope) Tj ET
+BT /F2 12 Tf 42 517.39 Td (3. M5 ML-KEM Pipeline & Security Controls) Tj ET
 0.80 0.84 0.90 RG 0.7 w
-42 470.39 m 553.28 470.39 l S
-0.19 0.18 0.51 rg
-BT /F2 10 Tf 42 455.39 Td (Ballot Encoding \(voting/ballot_encoding.py & vol1_encoding.py\)) Tj ET
+42 512.39 m 553.28 512.39 l S
 0.12 0.16 0.23 rg
-BT /F1 9.3 Tf 42.0 442.39 Td (VotingEngine validates session status/time window, voter eligibility, and choice assignment, then encodes) Tj ET
+BT /F1 9.2 Tf 50.0 499.39 Td (* NIST FIPS 203 Implementation: Uses cryptography>=48.0.0 \(verified on 49.0.0 with OpenSSL 4.0.1\) rather) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 9.3 Tf 42.0 429.89 Td (the choice deterministically via encode_choice\(\) \(M3-v1, ascending choice ID order, MSB-first bit string\)) Tj ET
+BT /F1 9.2 Tf 50.0 486.89 Td (than non-constant-time pure Python, enforcing FIPS 203 encapsulation key length and modulus \(q=3329\)) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 9.3 Tf 42.0 417.39 Td (and builds the Qiskit state-preparation circuit with prepare_circuit\(\).) Tj ET
-0.19 0.18 0.51 rg
-BT /F2 10 Tf 42 399.89 Td (Simulated BB84 QKD & Authenticated Classical Channel \(vol2_bb84.py, voting/classical_channel.py\)) Tj ET
+BT /F1 9.2 Tf 50.0 474.39 Td (checks, 64-byte \(d || z\) seeds, and implicit rejection.) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 386.89 Td (* Local Quantum Simulation: Prepares and measures qubits locally on Qiskit AerSimulator \(in chunks up to 50) Tj ET
+BT /F1 9.2 Tf 50.0 458.89 Td (* Authenticated Election Public Key: voting/pqc_mlkem.py requires either an Election Authority signature) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 374.39 Td (qubits/circuit, targeting 4,000 sifted bits across up to 15 rounds\). Supports optional Pauli channel noise) Tj ET
+BT /F1 9.2 Tf 50.0 446.39 Td (\(Ed25519 or ML-DSA-44/65/87 over m5-ek-bundle-v1\) or a pinned SHA-256 fingerprint before encapsulation.) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 361.89 Td (and simulated intercept-resend eavesdropping \(eavesdrop=True\).) Tj ET
+BT /F1 9.2 Tf 50.0 430.89 Td (* Key Derivation & AES-256-GCM: ML-KEM encapsulate\(\) establishes a 32-byte shared secret; HKDF-SHA256 with) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 346.39 Td (* Parameter Estimation & QBER Abort: Uses X-basis sifted bits to estimate QBER; aborts immediately \(raising) Tj ET
+BT /F1 9.2 Tf 50.0 418.39 Td (domain separation \(kem_alg | key_id\) derives a 256-bit AES-256-GCM key; AES-256-GCM encrypts M3) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 333.89 Td (BB84SecurityError in VotingEngine\) when qber > qber_threshold \(default 0.11\) or when the finite-key bound) Tj ET
+BT /F1 9.2 Tf 50.0 405.89 Td (encoded_bits with a fresh 12-byte nonce and AAD binding session_id and envelope metadata.) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 321.39 Td (cannot support a 256-bit key.) Tj ET
+BT /F1 9.2 Tf 50.0 390.39 Td (* Authorized Tallying Outside DB: PostgreSQL ballots.encrypted_vote_payload and) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 305.89 Td (* Reconciliation & Privacy Amplification: Performs multi-pass Cascade-style parity reconciliation with) Tj ET
+BT /F1 9.2 Tf 50.0 377.89 Td (audit_ledger.encrypted_vote_payload \(TEXT\) store the m5-mlkem-aes256gcm-v1 JSON envelope without needing a) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 293.39 Td (truncated SHA-256 verification tags, Tomamichel et al. \(2012\) / Serfling \(1974\) finite-key analysis, and) Tj ET
+BT /F1 9.2 Tf 50.0 365.39 Td (schema migration. The matching private key stays external and is supplied only to) Tj ET
 0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 280.89 Td (two-stage Toeplitz hashing over GF\(2\) extracting >= 256 final key bits.) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 265.39 Td (* Simulated Classical Channel: Classical exchanges execute in memory via AuthenticatedChannelEndpoint using) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 252.89 Td (a simulated Wegman-Carter MAC over GF\(2^128\) \(MAX_FRAMES = 4700\). In api.py, simulation_auth_key_provider) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 240.39 Td (supplies random bytes from os.urandom\(\) rather than a physical QKD KMS.) Tj ET
-0.19 0.18 0.51 rg
-BT /F2 10 Tf 42 222.89 Td (Symmetric Ballot Encryption \(vol3_pqc.py\)) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 209.89 Td (* Cipher & KDF: Uses cryptography.fernet.Fernet \(AES-128-CBC + HMAC-SHA256\) with HKDF-SHA256 key derivation) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 197.39 Td (and domain separation \(BALLOT_ENCRYPTION_INFO = b'ipd-voting-system:ballot-encryption:v1'\).) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 181.89 Td (* Not Post-Quantum Public-Key Crypto: Despite the legacy filename vol3_pqc.py, this module does NOT) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 169.39 Td (implement NIST FIPS 203 ML-KEM or FIPS 204 ML-DSA.) Tj ET
-0.19 0.18 0.51 rg
-BT /F2 10 Tf 42 151.89 Td (Blockchain Ledger & Persistence \(vol4_blockchain.py, voting/voting_engine.py, voting/postgres_db.py\)) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 138.89 Td (* Tamper-Evident Chain: Each committed ballot appends a Block \(SHA-256 over index, vote_data, prev_hash,) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 126.39 Td (timestamp\) to the session Blockchain and persists to PostgreSQL when use_postgres=True.) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 110.89 Td (* Linkability Disclaimer: As documented in voting/voting_engine.py, each block records voter_id alongside) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 9.2 Tf 50.0 98.39 Td (encrypted_vote; ledger ciphertexts are linkable to voter IDs \(no anonymous/unlinkable ballot claim\).) Tj ET
+BT /F1 9.2 Tf 50.0 352.89 Td (VotingEngine.tally_mlkem_session\(\) / tally_cli.py.) Tj ET
+1.00 0.98 0.92 rg
+42 257.39 511.28 80.00 re f
+0.85 0.47 0.02 RG 1.2 w
+42 257.39 511.28 80.00 re S
+0.85 0.47 0.02 rg
+42 257.39 4 80.00 re f
+0.57 0.25 0.05 rg
+BT /F2 10 Tf 52 322.39 Td (PROTOTYPE SCOPE SUMMARY) Tj ET
+BT /F1 9 Tf 52 308.39 Td (bb84_fernet uses local Qiskit AerSimulator BB84 simulation and symmetric Fernet \(not) Tj ET
+BT /F1 9 Tf 52 295.89 Td (PQC, not physical QKD\). mlkem_aes256gcm uses FIPS 203 ML-KEM for key establishment and) Tj ET
+BT /F1 9 Tf 52 283.39 Td (symmetric AES-256-GCM for ballot encryption. Ledger blocks in-memory still record) Tj ET
+BT /F1 9 Tf 52 270.89 Td (voter_id alongside encrypted_vote.) Tj ET
 0.31 0.27 0.90 rg
 0 0 595.28 24 re f
 1 1 1 rg
-BT /F1 8.5 Tf 272.89 8.5 Td (Page 2 of 3) Tj ET
+BT /F1 8.5 Tf 272.89 8.5 Td (Page 2 of 2) Tj ET
 endstream
 endobj
 7 0 obj
-<< /Type /Page /Parent 10 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 6 0 R >>
+<< /Type /Page /Parent 8 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 6 0 R >>
 endobj
 8 0 obj
-<< /Length 4146 >>
-stream
-0.31 0.27 0.90 rg
-0 813.89 595.28 28 re f
-1 1 1 rg
-BT /F2 8.5 Tf 42 823.89 Td (Quantum-Safe Voting System) Tj ET
-BT /F1 8.5 Tf 368.48 823.89 Td (Project Overview \(Pre-M5 Corrected Status\)) Tj ET
-1.00 0.98 0.92 rg
-42 707.89 511.28 80.00 re f
-0.85 0.47 0.02 RG 1.2 w
-42 707.89 511.28 80.00 re S
-0.85 0.47 0.02 rg
-42 707.89 4 80.00 re f
-0.57 0.25 0.05 rg
-BT /F2 10 Tf 52 772.89 Td (PROTOTYPE SCOPE SUMMARY) Tj ET
-BT /F1 9 Tf 52 758.89 Td (This repository is an architectural and cryptographic-pipeline prototype. All quantum) Tj ET
-BT /F1 9 Tf 52 746.39 Td (steps run locally in Qiskit AerSimulator, api.py authentication keys are simulated with) Tj ET
-BT /F1 9 Tf 52 733.89 Td (os.urandom\(\), ballot encryption is symmetric Fernet \(not ML-KEM/ML-DSA\), and ledger) Tj ET
-BT /F1 9 Tf 52 721.39 Td (blocks link voter_id to ciphertext.) Tj ET
-0.26 0.22 0.79 rg
-BT /F2 12 Tf 42 693.89 Td (4. Verified Technology Stack) Tj ET
-0.80 0.84 0.90 RG 0.7 w
-42 688.89 m 553.28 688.89 l S
-0.31 0.27 0.90 rg
-42 657.89 511.00 18 re f
-1 1 1 rg
-BT /F2 8.8 Tf 47.00 663.39 Td (Layer) Tj ET
-BT /F2 8.8 Tf 162.00 663.39 Td (Technology) Tj ET
-BT /F2 8.8 Tf 337.00 663.39 Td (Role in Current Codebase) Tj ET
-0.80 0.84 0.88 RG 0.5 w
-42.00 627.89 115.00 30.00 re S
-157.00 627.89 175.00 30.00 re S
-332.00 627.89 221.00 30.00 re S
-0.12 0.16 0.23 rg
-BT /F2 8.3 Tf 47.00 645.89 Td (Quantum Simulation) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 162.00 645.89 Td (qiskit + qiskit-aer \(AerSimulator\)) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 337.00 645.89 Td (Local circuit simulation for ballot state prep) Tj ET
-BT /F1 8.3 Tf 337.00 634.89 Td (and simulated BB84) Tj ET
-0.97 0.98 0.99 rg
-42 597.89 511.00 30.00 re f
-0.80 0.84 0.88 RG 0.5 w
-42.00 597.89 115.00 30.00 re S
-157.00 597.89 175.00 30.00 re S
-332.00 597.89 221.00 30.00 re S
-0.12 0.16 0.23 rg
-BT /F2 8.3 Tf 47.00 615.89 Td (Simulated QKD & Auth) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 162.00 615.89 Td (Custom BB84 + WegmanCarterMAC) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 337.00 615.89 Td (Finite-key analysis, Cascade reconciliation,) Tj ET
-BT /F1 8.3 Tf 337.00 604.89 Td (Toeplitz PA, in-memory MAC frames) Tj ET
-0.80 0.84 0.88 RG 0.5 w
-42.00 567.89 115.00 30.00 re S
-157.00 567.89 175.00 30.00 re S
-332.00 567.89 221.00 30.00 re S
-0.12 0.16 0.23 rg
-BT /F2 8.3 Tf 47.00 585.89 Td (Symmetric Encryption) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 162.00 585.89 Td (cryptography.fernet + HKDF\(SHA256\)) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 337.00 585.89 Td (Authenticated symmetric ballot encryption) Tj ET
-BT /F1 8.3 Tf 337.00 574.89 Td (\(AES-128-CBC + HMAC-SHA256\)) Tj ET
-0.97 0.98 0.99 rg
-42 537.89 511.00 30.00 re f
-0.80 0.84 0.88 RG 0.5 w
-42.00 537.89 115.00 30.00 re S
-157.00 537.89 175.00 30.00 re S
-332.00 537.89 221.00 30.00 re S
-0.12 0.16 0.23 rg
-BT /F2 8.3 Tf 47.00 555.89 Td (Ledger & Storage) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 162.00 555.89 Td (Pure Python SHA-256 chain +) Tj ET
-BT /F1 8.3 Tf 162.00 544.89 Td (PostgreSQL) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 337.00 555.89 Td (Tamper-evident hash chain \(vol4_blockchain.py\)) Tj ET
-BT /F1 8.3 Tf 337.00 544.89 Td (+ psycopg2 persistence) Tj ET
-0.80 0.84 0.88 RG 0.5 w
-42.00 507.89 115.00 30.00 re S
-157.00 507.89 175.00 30.00 re S
-332.00 507.89 221.00 30.00 re S
-0.12 0.16 0.23 rg
-BT /F2 8.3 Tf 47.00 525.89 Td (Web API & Auth) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 162.00 525.89 Td (FastAPI, Uvicorn, PyJWT[crypto]) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 337.00 525.89 Td (Voting & provisioning HTTP APIs with OIDC RS256) Tj ET
-BT /F1 8.3 Tf 337.00 514.89 Td (JWT verification) Tj ET
-0.97 0.98 0.99 rg
-42 477.89 511.00 30.00 re f
-0.80 0.84 0.88 RG 0.5 w
-42.00 477.89 115.00 30.00 re S
-157.00 477.89 175.00 30.00 re S
-332.00 477.89 221.00 30.00 re S
-0.12 0.16 0.23 rg
-BT /F2 8.3 Tf 47.00 495.89 Td (Testing) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 162.00 495.89 Td (Python unittest + pytest) Tj ET
-0.12 0.16 0.23 rg
-BT /F1 8.3 Tf 337.00 495.89 Td (Unit and integration suites across test_*.py) Tj ET
-BT /F1 8.3 Tf 337.00 484.89 Td (and voting/test_*.py) Tj ET
-0.31 0.27 0.90 rg
-0 0 595.28 24 re f
-1 1 1 rg
-BT /F1 8.5 Tf 272.89 8.5 Td (Page 3 of 3) Tj ET
-endstream
+<< /Type /Pages /Kids [5 0 R 7 0 R] /Count 2 >>
 endobj
 9 0 obj
-<< /Type /Page /Parent 10 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 1 0 R /F2 2 0 R /F3 3 0 R >> >> /Contents 8 0 R >>
-endobj
-10 0 obj
-<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R] /Count 3 >>
-endobj
-11 0 obj
-<< /Type /Catalog /Pages 10 0 R >>
+<< /Type /Catalog /Pages 8 0 R >>
 endobj
 xref
-0 12
+0 10
 0000000000 65535 f 
 0000000009 00000 n 
 0000000106 00000 n 
 0000000208 00000 n 
 0000000303 00000 n 
-0000006735 00000 n 
-0000006888 00000 n 
-0000014620 00000 n 
-0000014773 00000 n 
-0000018971 00000 n 
-0000019124 00000 n 
-0000019194 00000 n 
+0000005082 00000 n 
+0000005234 00000 n 
+0000010887 00000 n 
+0000011039 00000 n 
+0000011102 00000 n 
 trailer
-<< /Size 12 /Root 11 0 R >>
+<< /Size 10 /Root 9 0 R >>
 startxref
-19245
+11151
 %%EOF

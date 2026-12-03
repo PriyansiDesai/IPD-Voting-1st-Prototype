@@ -61,6 +61,8 @@ REVOKE INSERT, UPDATE, DELETE ON TABLE voter_identities FROM voting_app;
 REVOKE ALL PRIVILEGES ON TABLE provisioning_tokens FROM voting_app;
 ```
 
+> **M5 Key-Protection Note:** In `mlkem_aes256gcm` mode, PostgreSQL (`ballots.encrypted_vote_payload` and `audit_ledger.encrypted_vote_payload`, both `TEXT`) stores only the versioned ML-KEM ciphertext envelope. The ML-KEM private decapsulation key MUST NEVER be stored in PostgreSQL; authorized tallying supplies the private key externally (e.g., via `tally_cli.py`).
+
 ## 5. Provisioning Admin Role (`voting_admin`)
 **Purpose:** Executes out-of-band single-use identity provisioning and token issuance. Not connected to `api.py` or the runtime application.
 **Privileges:**

@@ -1,17 +1,20 @@
 # vol3_pqc.py
 """
-Symmetric Ballot Encryption and Key Derivation.
+Symmetric Ballot Encryption and Key Derivation (`bb84_fernet` mode).
 
 CRITICAL ARCHITECTURAL NOTE:
 ----------------------------
-This module implements ballot encryption using standard symmetric cryptography
-(AES-128 in CBC mode with HMAC-SHA256 via the Fernet specification).
+This module implements the legacy M2-M4 symmetric ballot encryption mode
+(`bb84_fernet`): AES-128 in CBC mode with HMAC-SHA256 via the Fernet specification.
 It is NOT post-quantum public-key cryptography (PQC) such as NIST FIPS 203 ML-KEM
 (Kyber) or FIPS 204 ML-DSA (Dilithium).
 
-Keys are established via simulated BB84 QKD (vol2) and derived using standard
-HKDF-SHA256 with domain separation context. A 256-bit symmetric key provides
-128-bit quantum security against Grover's search algorithm.
+In this mode, keys are established via simulated BB84 QKD (vol2_bb84.py) and
+derived using HKDF-SHA256 with domain separation context. A 256-bit symmetric key
+provides 128-bit quantum security against Grover's search algorithm.
+
+For the explicit M5 post-quantum key-establishment mode (`mlkem_aes256gcm`:
+NIST FIPS 203 ML-KEM + HKDF-SHA256 + AES-256-GCM), see `voting/pqc_mlkem.py`.
 """
 
 import base64

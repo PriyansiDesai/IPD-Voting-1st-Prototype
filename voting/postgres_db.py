@@ -397,6 +397,22 @@ class PostgresVotingRepository:
         finally:
             self.pool.putconn(conn)
 
+    def get_session_ballots(self, session_id: str) -> List[Dict[str, Any]]:
+        """
+        Retrieves encrypted ballot envelopes for a session in insertion order.
+        Returns encrypted payloads only; private decapsulation keys are never stored in or read from PostgreSQL.
+        """
+        conn = self.get_connection()
+        try:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(
+                    "SELECT ballot_id, encrypted_vote_payload FROM ballots WHERE session_id = %s ORDER BY ballot_id ASC",
+                    (session_id,),
+                )
+                return [dict(row) for row in cur.fetchall()]
+        finally:
+            self.pool.putconn(conn)
+
     def has_voter_voted(self, session_id: str, voter_id: str) -> bool:
         conn = self.get_connection()
         try:

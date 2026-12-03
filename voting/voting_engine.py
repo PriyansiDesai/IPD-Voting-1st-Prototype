@@ -39,7 +39,17 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from voting.ballot_encoding import encode_choice, prepare_circuit, M3State
+from voting.ballot_encoding import encode_choice, prepare_circuit, decode_choice, M3State
+from voting.pqc_mlkem import (
+    CRYPTO_MODE_BB84_FERNET,
+    CRYPTO_MODE_MLKEM_AES256GCM,
+    SUPPORTED_CRYPTO_MODES,
+    AuthenticatedElectionPublicKey,
+    PQCSecurityError,
+    verify_authenticated_public_key,
+    encrypt_ballot_mlkem,
+    decrypt_ballot_mlkem,
+)
 from vol2_bb84 import run_secure_bb84
 from vol3_pqc import encrypt_vote, decrypt_vote
 from vol4_blockchain import Blockchain, Block
@@ -105,6 +115,11 @@ class BB84SecurityError(VotingError):
     pass
 
 
+class MLKEMSecurityError(VotingError):
+    """Raised when ML-KEM key authentication, encapsulation, or decryption fails."""
+    pass
+
+
 class VotingEngine:
     """
     Multi-voter, multi-session voting engine with quantum-safe blockchain integration.
@@ -133,8 +148,31 @@ class VotingEngine:
         reference_time: Optional[datetime] = None,
         use_postgres: Optional[bool] = None,
         auth_key_provider: Optional[Callable[[int], bytes]] = None,
+        crypto_mode: str = CRYPTO_MODE_BB84_FERNET,
+        mlkem_public_key: Optional[AuthenticatedElectionPublicKey] = None,
+        mlkem_public_key_provider: Optional[Callable[[str], AuthenticatedElectionPublicKey]] = None,
+        mlkem_require_session_key: bool = False,
     ):
         import os
+        if crypto_mode not in SUPPORTED_CRYPTO_MODES:
+            raise VotingError(
+                f"Unsupported crypto_mode '{crypto_mode}'. Supported: {SUPPORTED_CRYPTO_MODES}"
+            )
+        if mlkem_public_key is not None:
+            try:
+                verify_authenticated_public_key(
+                    mlkem_public_key,
+                    session_id=getattr(mlkem_public_key, "session_id", None),
+                    require_session_binding=mlkem_require_session_key,
+                )
+            except PQCSecurityError as exc:
+                raise MLKEMSecurityError(str(exc)) from exc
+
+        self.crypto_mode = crypto_mode
+        self.mlkem_public_key = mlkem_public_key
+        self.mlkem_public_key_provider = mlkem_public_key_provider
+        self.mlkem_require_session_key = mlkem_require_session_key
+
         if use_postgres is None:
             self.use_postgres = not bool(os.environ.get("USE_MEMORY_STORAGE"))
         else:
@@ -487,6 +525,65 @@ class VotingEngine:
             else:
                 return []
 
+    def _encrypt_encoded_ballot(
+        self,
+        session_id: str,
+        encoded_bits: str,
+    ) -> Tuple[str, Optional[List[int]]]:
+        """
+        Encrypts M3-encoded ballot bits according to the explicit `self.crypto_mode`.
+        Never falls back silently between modes and never combines BB84 and ML-KEM secrets.
+        """
+        if self.crypto_mode == CRYPTO_MODE_BB84_FERNET:
+            auth_key = None
+            if self.auth_key_provider is not None:
+                from voting.classical_channel import MAX_FRAMES
+                req_len = 16 + MAX_FRAMES * 16
+                auth_key = self.auth_key_provider(req_len)
+                if not isinstance(auth_key, bytes) or len(auth_key) != req_len:
+                    raise BB84SecurityError(
+                        f"Simulation-only provider returned invalid auth_key (type={type(auth_key)}, "
+                        f"len={len(auth_key) if isinstance(auth_key, bytes) else 0})"
+                    )
+            bb84_result = run_secure_bb84(min_key_length=256, auth_key=auth_key)
+            if not bb84_result.get("secure", False) or bb84_result.get("aborted", True):
+                reason = bb84_result.get("reason", "unknown")
+                raise BB84SecurityError(f"BB84 security check failed: {reason}")
+            bb84_key = bb84_result.get("final_key")
+            if (
+                bb84_key is None
+                or not isinstance(bb84_key, list)
+                or len(bb84_key) < 256
+                or not all(type(b) is int and b in (0, 1) for b in bb84_key)
+            ):
+                raise BB84SecurityError("BB84 security check failed: undersized or invalid key.")
+
+            ciphertext_bytes = encrypt_vote(vote_data=encoded_bits, bb84_key=bb84_key)
+            return ciphertext_bytes.hex(), bb84_key
+
+        if self.crypto_mode == CRYPTO_MODE_MLKEM_AES256GCM:
+            auth_pk = (
+                self.mlkem_public_key_provider(session_id)
+                if self.mlkem_public_key_provider is not None
+                else self.mlkem_public_key
+            )
+            if not isinstance(auth_pk, AuthenticatedElectionPublicKey):
+                raise MLKEMSecurityError(
+                    "ML-KEM mode requires an AuthenticatedElectionPublicKey."
+                )
+            try:
+                envelope_str = encrypt_ballot_mlkem(
+                    vote_data=encoded_bits,
+                    authenticated_public_key=auth_pk,
+                    session_id=session_id,
+                    require_session_binding=self.mlkem_require_session_key,
+                )
+            except PQCSecurityError as exc:
+                raise MLKEMSecurityError(str(exc)) from exc
+            return envelope_str, None
+
+        raise VotingError(f"Unsupported crypto_mode '{self.crypto_mode}'.")
+
     def cast_vote(
         self,
         session_id: str,
@@ -559,35 +656,24 @@ class VotingEngine:
                     circuit=circuit
                 )
 
-                # 3.2 BB84 Quantum Key Distribution (vol2) - M4 Security Gate
-                auth_key = None
-                if self.auth_key_provider is not None:
-                    from voting.classical_channel import MAX_FRAMES
-                    req_len = 16 + MAX_FRAMES * 16
-                    auth_key = self.auth_key_provider(req_len)
-                    if not isinstance(auth_key, bytes) or len(auth_key) != req_len:
-                        raise BB84SecurityError(
-                            f"Simulation-only provider returned invalid auth_key (type={type(auth_key)}, "
-                            f"len={len(auth_key) if isinstance(auth_key, bytes) else 0})"
-                        )
-                bb84_result = run_secure_bb84(min_key_length=256, auth_key=auth_key)
-                if not bb84_result.get("secure", False) or bb84_result.get("aborted", True):
-                    reason = bb84_result.get("reason", "unknown")
-                    raise BB84SecurityError(f"BB84 security check failed: {reason}")
-                bb84_key = bb84_result.get("final_key")
-                if bb84_key is None or not isinstance(bb84_key, list) or len(bb84_key) < 256 or not all(type(b) is int and b in (0, 1) for b in bb84_key):
-                    raise BB84SecurityError("BB84 security check failed: undersized or invalid key.")
-
-                # 3.3 Post-Quantum Encryption (vol3)
-                ciphertext_bytes = encrypt_vote(vote_data=m3_state.encoded_bits, bb84_key=bb84_key)
-                ciphertext_hex = ciphertext_bytes.hex()
+                # 3.2/3.3 Explicit Cryptographic Mode (bb84_fernet OR mlkem_aes256gcm)
+                encrypted_payload, _ = self._encrypt_encoded_ballot(
+                    session_id=session_id,
+                    encoded_bits=m3_state.encoded_bits,
+                )
             except Exception as e:
                 # Since postgres handles the reservation state in a database transaction,
                 # a failure here means the reservation will eventually expire.
                 raise VotingError(f"Cryptographic pipeline failed: {str(e)}")
 
-            receipt = self.repo.finalize_vote(session_id, voter_id, reservation_token, ciphertext_hex)
-            return {"status": "success", "message": "Vote cast and recorded on PostgreSQL.", "receipt": receipt, "num_qubits": m3_state.qubit_count}
+            receipt = self.repo.finalize_vote(session_id, voter_id, reservation_token, encrypted_payload)
+            return {
+                "status": "success",
+                "message": "Vote cast and recorded on PostgreSQL.",
+                "receipt": receipt,
+                "num_qubits": m3_state.qubit_count,
+                "crypto_mode": self.crypto_mode,
+            }
 
         # ── Step 2: Atomic Reservation & Pre-Execution Validation ────────────
         with self._lock:
@@ -713,29 +799,11 @@ class VotingEngine:
                 circuit=circuit
             )
 
-            # 3.2 BB84 Quantum Key Distribution (vol2) - M4 Security Gate
-            auth_key = None
-            if self.auth_key_provider is not None:
-                from voting.classical_channel import MAX_FRAMES
-                req_len = 16 + MAX_FRAMES * 16
-                auth_key = self.auth_key_provider(req_len)
-                if not isinstance(auth_key, bytes) or len(auth_key) != req_len:
-                    raise BB84SecurityError(
-                        f"Simulation-only provider returned invalid auth_key (type={type(auth_key)}, "
-                        f"len={len(auth_key) if isinstance(auth_key, bytes) else 0})"
-                    )
-            bb84_result = run_secure_bb84(min_key_length=256, auth_key=auth_key)
-            if not bb84_result.get("secure", False) or bb84_result.get("aborted", True):
-                reason = bb84_result.get("reason", "unknown")
-                raise BB84SecurityError(f"BB84 security check failed: {reason}")
-
-            bb84_key = bb84_result.get("final_key")
-            if bb84_key is None or not isinstance(bb84_key, list) or len(bb84_key) < 256 or not all(type(b) is int and b in (0, 1) for b in bb84_key):
-                raise BB84SecurityError("BB84 security check failed: undersized or invalid key.")
-
-            # 3.3 Post-Quantum Encryption (vol3)
-            ciphertext_bytes = encrypt_vote(vote_data=m3_state.encoded_bits, bb84_key=bb84_key)
-            ciphertext_hex = ciphertext_bytes.hex()
+            # 3.2/3.3 Explicit Cryptographic Mode (bb84_fernet OR mlkem_aes256gcm)
+            encrypted_payload, bb84_key = self._encrypt_encoded_ballot(
+                session_id=session_id,
+                encoded_bits=m3_state.encoded_bits,
+            )
 
         except Exception:
             # Release atomic reservation if BB84 or encryption fails so voter can retry
@@ -766,13 +834,13 @@ class VotingEngine:
                 vote_timestamp = datetime.now(timezone.utc).isoformat()
                 block = session_chain.add_vote(
                     voter_id=voter_id,
-                    encrypted_vote=ciphertext_hex,
+                    encrypted_vote=encrypted_payload,
                     timestamp=vote_timestamp,
                 )
 
                 new_vote_id = f"VOTE-{self._vote_counter + 1:05d}"
 
-                # Update metadata, keystore, and aggregate tallies
+                # Update metadata, keystore (bb84_fernet only), and aggregate tallies
                 self._commit_vote_metadata(
                     vote_id=new_vote_id,
                     session_id=session_id,
@@ -820,6 +888,7 @@ class VotingEngine:
             "block_index": block.index,
             "block_hash": block.hash,
             "num_qubits": m3_state.qubit_count,
+            "crypto_mode": self.crypto_mode,
         }
 
     def _commit_vote_metadata(
@@ -828,18 +897,21 @@ class VotingEngine:
         session_id: str,
         voter_id: str,
         block_index: int,
-        bb84_key: List[int],
+        bb84_key: Optional[List[int]],
         choice: str,
     ) -> None:
         """
-        Updates in-memory prototype metadata, keystore, and aggregate tallies.
+        Updates in-memory prototype metadata, keystore (legacy bb84_fernet only), and aggregate tallies.
         Must be called within self._lock during Step 4.
+        Never stores ML-KEM private keys or ML-KEM shared secrets.
         """
-        self._prototype_keystore[vote_id] = bb84_key
+        if bb84_key is not None:
+            self._prototype_keystore[vote_id] = bb84_key
         self._prototype_vote_metadata[vote_id] = {
             "session_id": session_id,
             "block_index": block_index,
             "voter_id": voter_id,
+            "crypto_mode": self.crypto_mode,
         }
         self._prototype_vote_blocks[vote_id] = block_index
 
@@ -855,10 +927,12 @@ class VotingEngine:
         expected_choice: Optional[str] = None,
         block_index: Optional[int] = None,
         require_expected_choice: bool = False,
+        mlkem_private_key: Any = None,
     ) -> Dict[str, Any]:
         """
         Retrieves the encrypted vote payload from session blockchain, decrypts using
-        the in-memory prototype BB84 key, and verifies against an explicit expected_choice.
+        the explicit mode (in-memory BB84 key for `bb84_fernet`, or external private key
+        for `mlkem_aes256gcm`), and verifies against an explicit expected_choice.
 
         Metadata Binding & Validation:
         - Binds vote_id to recorded session_id and block_index in engine metadata.
@@ -881,6 +955,7 @@ class VotingEngine:
             meta = self._prototype_vote_metadata[vid]
             recorded_session = meta["session_id"]
             recorded_block = meta["block_index"]
+            recorded_mode = meta.get("crypto_mode", CRYPTO_MODE_BB84_FERNET)
 
             if sid != recorded_session:
                 raise VotingError(
@@ -901,21 +976,38 @@ class VotingEngine:
                 raise VotingError(f"Recorded block index {target_index} is invalid for session '{sid}'.")
 
             block = session_chain.chain[target_index]
-            encrypted_hex = block.vote_data.get("encrypted_vote")
-            if not encrypted_hex:
+            encrypted_payload = block.vote_data.get("encrypted_vote")
+            if not encrypted_payload:
                 raise VotingError(f"Block {target_index} contains no encrypted_vote payload.")
 
-            if vid not in self._prototype_keystore:
-                raise VotingError(f"BB84 key for vote '{vid}' not found in prototype keystore.")
-            bb84_key = self._prototype_keystore[vid]
+            bb84_key = None
+            if recorded_mode == CRYPTO_MODE_BB84_FERNET:
+                if vid not in self._prototype_keystore:
+                    raise VotingError(f"BB84 key for vote '{vid}' not found in prototype keystore.")
+                bb84_key = self._prototype_keystore[vid]
 
-        try:
-            ciphertext_bytes = bytes.fromhex(encrypted_hex)
-        except ValueError as ex:
-            raise VotingError(f"Ciphertext in block {target_index} is not valid hex: {ex}")
+        if recorded_mode == CRYPTO_MODE_BB84_FERNET:
+            try:
+                ciphertext_bytes = bytes.fromhex(encrypted_payload)
+            except ValueError as ex:
+                raise VotingError(f"Ciphertext in block {target_index} is not valid hex: {ex}")
+            decrypted_bits = decrypt_vote(ciphertext_bytes, bb84_key)
+        elif recorded_mode == CRYPTO_MODE_MLKEM_AES256GCM:
+            if mlkem_private_key is None:
+                raise MLKEMSecurityError(
+                    "External ML-KEM private key is required to verify ML-KEM encrypted votes."
+                )
+            try:
+                decrypted_bits = decrypt_ballot_mlkem(
+                    encrypted_payload,
+                    private_key=mlkem_private_key,
+                    session_id=sid,
+                )
+            except PQCSecurityError as exc:
+                raise MLKEMSecurityError(str(exc)) from exc
+        else:
+            raise VotingError(f"Unsupported recorded crypto_mode '{recorded_mode}'.")
 
-        decrypted_bits = decrypt_vote(ciphertext_bytes, bb84_key)
-        from voting.ballot_encoding import decode_choice
         session_choices = self.get_session_choices(sid)
         try:
             decrypted_choice = decode_choice(session_choices, decrypted_bits)
@@ -998,6 +1090,79 @@ class VotingEngine:
             option_id=option_id,
             choice_id=choice_id,
         )
+
+    def tally_mlkem_session(
+        self,
+        session_id: str,
+        private_key: Any,
+        require_completed: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Authorized tallying path for `mlkem_aes256gcm` ballots.
+
+        Accepts the ML-KEM private key from external storage (outside PostgreSQL,
+        source files, and logs), decrypts each versioned ballot envelope for `session_id`,
+        decodes the M3 choice bits, and returns aggregate counts without retaining or
+        emitting per-voter plaintext choices.
+        """
+        if private_key is None:
+            raise MLKEMSecurityError("An external ML-KEM private key is required for tallying.")
+
+        sid = str(session_id).strip()
+        if self.use_postgres:
+            if not getattr(self, "repo", None):
+                raise VotingError("PostgreSQL repository not initialized.")
+            sess_details = self.repo.get_session_details(sid)
+            if not sess_details:
+                raise UnknownSessionError(f"Session '{sid}' not found.")
+            if require_completed and str(sess_details.get("status", "")).upper() != "COMPLETED":
+                raise InactiveSessionError(
+                    f"Session '{sid}' must be COMPLETED before authorized tallying."
+                )
+            session_choices = self.repo.get_session_choices(sid) or []
+            ballots = self.repo.get_session_ballots(sid)
+            payloads = [row["encrypted_vote_payload"] for row in ballots]
+        else:
+            with self._lock:
+                if sid not in self.sessions:
+                    raise UnknownSessionError(f"Session '{sid}' not found.")
+                if require_completed and str(self.sessions[sid].get("status", "")).upper() != "COMPLETED":
+                    raise InactiveSessionError(
+                        f"Session '{sid}' must be COMPLETED before authorized tallying."
+                    )
+                session_choices = self.get_session_choices(sid)
+                session_chain = self.get_session_chain(sid)
+                if not session_chain.is_chain_valid():
+                    raise VotingError(f"Session '{sid}' blockchain failed integrity validation.")
+                payloads = [
+                    block.vote_data.get("encrypted_vote", "")
+                    for block in session_chain.chain[1:]
+                ]
+
+        counts: Dict[str, int] = {choice_id: 0 for choice_id in session_choices}
+        for payload in payloads:
+            try:
+                encoded_bits = decrypt_ballot_mlkem(
+                    payload,
+                    private_key=private_key,
+                    session_id=sid,
+                )
+            except PQCSecurityError as exc:
+                raise MLKEMSecurityError(str(exc)) from exc
+
+            try:
+                decoded_choice = decode_choice(session_choices, encoded_bits)
+            except Exception as exc:
+                raise VotingError(f"Failed to decode decrypted ballot bits: {exc}") from exc
+
+            counts[decoded_choice] = counts.get(decoded_choice, 0) + 1
+
+        return {
+            "session_id": sid,
+            "crypto_mode": CRYPTO_MODE_MLKEM_AES256GCM,
+            "total_ballots": len(payloads),
+            "counts": counts,
+        }
 
     def get_tally(self, session_id: str) -> Dict[str, int]:
         """
