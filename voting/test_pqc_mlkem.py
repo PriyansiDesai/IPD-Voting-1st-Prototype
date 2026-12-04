@@ -493,38 +493,168 @@ class TestVotingEngineMLKEMMode(unittest.TestCase):
         with self.assertRaises(InactiveSessionError):
             engine.tally_mlkem_session("SESS-PG", private_key=self.sk, require_completed=True)
 
-    def test_api_create_default_engine_mlkem_config(self):
+    def test_api_create_default_engine_mlkem_session_registry(self):
         import api
 
-        sk, raw_ek, fp = generate_election_keypair("ML-KEM-768")
+        sk_a, _, fp_a = generate_election_keypair("ML-KEM-768")
+        sk_b, _, fp_b = generate_election_keypair("ML-KEM-768")
+        sk_other, _, _ = generate_election_keypair("ML-KEM-768")
         authority_sk = ed25519.Ed25519PrivateKey.generate()
-        bundle = create_signed_public_key_bundle(sk.public_key(), authority_sk, kem_alg="ML-KEM-768")
+        wrong_authority_sk = ed25519.Ed25519PrivateKey.generate()
+
+        bundle_a = create_signed_public_key_bundle(
+            sk_a.public_key(), authority_sk, kem_alg="ML-KEM-768", session_id="SESS-A"
+        )
+        bundle_b = create_signed_public_key_bundle(
+            sk_b.public_key(), authority_sk, kem_alg="ML-KEM-768", session_id="SESS-B"
+        )
+        bundle_bad_sig = create_signed_public_key_bundle(
+            sk_other.public_key(), wrong_authority_sk, kem_alg="ML-KEM-768", session_id="SESS-BAD-SIG"
+        )
+        bundle_unscoped = create_signed_public_key_bundle(
+            sk_other.public_key(), authority_sk, kem_alg="ML-KEM-768", session_id=None
+        )
         verify_pem = authority_sk.public_key().public_bytes(
             encoding=serialization.Encoding.PEM,
             format=serialization.PublicFormat.SubjectPublicKeyInfo,
         )
+        private_pem_accident = sk_a.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption(),
+        )
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            bundle_path = Path(tmpdir) / "ek_bundle.json"
-            verify_path = Path(tmpdir) / "authority_pub.pem"
-            bundle_path.write_text(bundle, encoding="utf-8")
+            tmp = Path(tmpdir)
+            verify_path = tmp / "authority_pub.pem"
             verify_path.write_bytes(verify_pem)
+
+            bundle_a_path = tmp / "sess_a_bundle.json"
+            bundle_b_path = tmp / "sess_b_bundle.json"
+            bad_sig_path = tmp / "bad_sig_bundle.json"
+            unscoped_path = tmp / "unscoped_bundle.json"
+            missing_file_path = tmp / "does_not_exist_bundle.json"
+
+            bundle_a_path.write_text(bundle_a, encoding="utf-8")
+            bundle_b_path.write_text(bundle_b, encoding="utf-8")
+            bad_sig_path.write_text(bundle_bad_sig, encoding="utf-8")
+            unscoped_path.write_text(bundle_unscoped, encoding="utf-8")
+
+            registry_path = tmp / "session_registry.json"
+            registry_path.write_text(
+                json.dumps(
+                    {
+                        "SESS-A": str(bundle_a_path),
+                        "SESS-B": "sess_b_bundle.json",  # relative to registry parent
+                        "SESS-MISSING-FILE": str(missing_file_path),
+                        "SESS-BAD-SIG": str(bad_sig_path),
+                        "SESS-WRONG-SCOPE": str(bundle_a_path),  # signed for SESS-A, not SESS-WRONG-SCOPE
+                        "SESS-UNSCOPED": str(unscoped_path),
+                    }
+                ),
+                encoding="utf-8",
+            )
 
             env = {
                 "DATABASE_URL": "postgresql://mock:mock@localhost/mock",
                 "VOTING_CRYPTO_MODE": CRYPTO_MODE_MLKEM_AES256GCM,
-                "MLKEM_PUBLIC_KEY_BUNDLE_PATH": str(bundle_path),
+                "MLKEM_SESSION_REGISTRY_PATH": str(registry_path),
                 "MLKEM_AUTHORITY_VERIFY_KEY_PATH": str(verify_path),
             }
             with patch.dict(os.environ, env, clear=False), patch(
                 "voting.postgres_db.PostgresVotingRepository"
             ):
                 eng = api.create_default_engine()
-                self.assertEqual(eng.crypto_mode, CRYPTO_MODE_MLKEM_AES256GCM)
-                self.assertEqual(eng.mlkem_public_key.key_id, fp)
-                self.assertIsNone(eng.auth_key_provider)
 
-        # Missing ML-KEM public key config fails closed (no fallback to bb84_fernet)
+            self.assertEqual(eng.crypto_mode, CRYPTO_MODE_MLKEM_AES256GCM)
+            self.assertTrue(eng.mlkem_require_session_key)
+            self.assertIsNone(eng.mlkem_public_key)
+            self.assertIsNotNone(eng.mlkem_public_key_provider)
+            self.assertIsNone(eng.auth_key_provider)
+
+            # 1. Valid per-session lookup returns authenticated session-bound keys
+            pk_a = eng.mlkem_public_key_provider("SESS-A")
+            pk_b = eng.mlkem_public_key_provider("SESS-B")
+            self.assertEqual(pk_a.key_id, fp_a)
+            self.assertEqual(pk_a.session_id, "SESS-A")
+            self.assertEqual(pk_b.key_id, fp_b)
+            self.assertEqual(pk_b.session_id, "SESS-B")
+
+            # End-to-end cast_vote with mocked repo (no PostgreSQL) uses session-specific key & never calls BB84
+            stored = {}
+
+            class FakeRepo:
+                def validate_choice(self, session_id, choice):
+                    return True
+
+                def reserve_vote(self, session_id, voter_id, idempotency_key):
+                    return True, "11111111-1111-1111-1111-111111111111", None
+
+                def get_session_choices(self, session_id):
+                    return ["C001", "C002"]
+
+                def finalize_vote(self, session_id, voter_id, reservation_token, encrypted_payload):
+                    stored[session_id] = encrypted_payload
+                    return f"rcpt-{session_id}"
+
+            eng.repo = FakeRepo()
+            with patch("voting.voting_engine.run_secure_bb84") as mock_bb84:
+                res_a = eng.cast_vote("SESS-A", "V001", candidate_id="C002")
+                res_b = eng.cast_vote("SESS-B", "V001", candidate_id="C001")
+                self.assertEqual(res_a["crypto_mode"], CRYPTO_MODE_MLKEM_AES256GCM)
+                self.assertEqual(res_b["crypto_mode"], CRYPTO_MODE_MLKEM_AES256GCM)
+                self.assertEqual(decrypt_ballot_mlkem(stored["SESS-A"], sk_a, session_id="SESS-A"), "1")
+                self.assertEqual(decrypt_ballot_mlkem(stored["SESS-B"], sk_b, session_id="SESS-B"), "0")
+
+                # 2. Missing session fails closed without BB84 fallback
+                with self.assertRaises(VotingError):
+                    eng.cast_vote("SESS-UNREGISTERED", "V001", candidate_id="C001")
+                with self.assertRaises(MLKEMSecurityError):
+                    eng.mlkem_public_key_provider("SESS-UNREGISTERED")
+
+                # 3. Missing bundle file fails closed
+                with self.assertRaises(VotingError):
+                    eng.cast_vote("SESS-MISSING-FILE", "V001", candidate_id="C001")
+                with self.assertRaises(MLKEMSecurityError):
+                    eng.mlkem_public_key_provider("SESS-MISSING-FILE")
+
+                # 4. Invalid signature fails closed
+                with self.assertRaises(VotingError):
+                    eng.cast_vote("SESS-BAD-SIG", "V001", candidate_id="C001")
+                with self.assertRaises(MLKEMSecurityError):
+                    eng.mlkem_public_key_provider("SESS-BAD-SIG")
+
+                # 5. Bundle scoped to another session fails closed
+                with self.assertRaises(VotingError):
+                    eng.cast_vote("SESS-WRONG-SCOPE", "V001", candidate_id="C001")
+                with self.assertRaises(MLKEMSecurityError):
+                    eng.mlkem_public_key_provider("SESS-WRONG-SCOPE")
+
+                # 6. Unscoped bundle fails closed because require_session_binding=True
+                with self.assertRaises(VotingError):
+                    eng.cast_vote("SESS-UNSCOPED", "V001", candidate_id="C001")
+                with self.assertRaises(MLKEMSecurityError):
+                    eng.mlkem_public_key_provider("SESS-UNSCOPED")
+
+            mock_bb84.assert_not_called()
+
+            # 7. Private key PEM accidentally placed in verify key path fails closed
+            bad_verify_path = tmp / "private_not_public.pem"
+            bad_verify_path.write_bytes(private_pem_accident)
+            with patch.dict(
+                os.environ,
+                {
+                    "DATABASE_URL": "postgresql://mock:mock@localhost/mock",
+                    "VOTING_CRYPTO_MODE": CRYPTO_MODE_MLKEM_AES256GCM,
+                    "MLKEM_SESSION_REGISTRY_PATH": str(registry_path),
+                    "MLKEM_AUTHORITY_VERIFY_KEY_PATH": str(bad_verify_path),
+                },
+                clear=False,
+            ), patch("voting.postgres_db.PostgresVotingRepository"):
+                with self.assertRaises(MLKEMSecurityError):
+                    api.create_default_engine()
+
+        # 8. Missing registry/verify config fails closed (no fallback to bb84_fernet)
         with patch.dict(
             os.environ,
             {
@@ -533,9 +663,9 @@ class TestVotingEngineMLKEMMode(unittest.TestCase):
             },
             clear=False,
         ), patch("voting.postgres_db.PostgresVotingRepository"):
-            os.environ.pop("MLKEM_PUBLIC_KEY_BUNDLE_PATH", None)
-            os.environ.pop("MLKEM_PUBLIC_KEY_PATH", None)
-            with self.assertRaises(VotingError):
+            os.environ.pop("MLKEM_SESSION_REGISTRY_PATH", None)
+            os.environ.pop("MLKEM_AUTHORITY_VERIFY_KEY_PATH", None)
+            with self.assertRaises(MLKEMSecurityError):
                 api.create_default_engine()
 
 

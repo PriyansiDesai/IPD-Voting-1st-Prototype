@@ -1,4 +1,5 @@
-from typing import Any, Dict, Optional
+import json
+from typing import Any, Callable, Dict, Optional, Tuple
 # pyrefly: ignore [missing-import]
 from fastapi import FastAPI, Depends, HTTPException, status, Header
 # pyrefly: ignore [missing-import]
@@ -24,12 +25,13 @@ from voting.voting_engine import (
     UnknownOptionError,
     OptionNotAssignedError,
     VotingError,
+    MLKEMSecurityError,
 )
 from voting.pqc_mlkem import (
     CRYPTO_MODE_BB84_FERNET,
     CRYPTO_MODE_MLKEM_AES256GCM,
-    DEFAULT_MLKEM_ALG,
     AuthenticatedElectionPublicKey,
+    PQCSecurityError,
     load_authenticated_public_key_from_file,
 )
 from cryptography.hazmat.primitives import serialization
@@ -48,39 +50,78 @@ def simulation_auth_key_provider(req_len: int) -> bytes:
     return os.urandom(max(req_len, 16 + MAX_FRAMES * 16))
 
 
-def _load_configured_mlkem_public_key() -> AuthenticatedElectionPublicKey:
+def _load_mlkem_session_registry() -> Tuple[Dict[str, Path], Any]:
     """
-    Loads and authenticates the election ML-KEM public key from explicit configuration.
-    Never loads or stores private decapsulation keys in the runtime API.
+    Loads the trusted server-side mapping of exact `session_id` -> signed ML-KEM
+    public-key bundle path, plus the Election Authority public verification key.
+    Private decapsulation keys are never loaded or stored by the API.
     """
-    bundle_path = os.environ.get("MLKEM_PUBLIC_KEY_BUNDLE_PATH")
-    verify_key_path = os.environ.get("MLKEM_AUTHORITY_VERIFY_KEY_PATH")
-    if bundle_path:
-        if not verify_key_path:
-            raise VotingError(
-                "MLKEM_AUTHORITY_VERIFY_KEY_PATH is required to authenticate MLKEM_PUBLIC_KEY_BUNDLE_PATH."
+    registry_path_raw = os.environ.get("MLKEM_SESSION_REGISTRY_PATH")
+    verify_key_path_raw = os.environ.get("MLKEM_AUTHORITY_VERIFY_KEY_PATH")
+    if not registry_path_raw or not verify_key_path_raw:
+        raise MLKEMSecurityError(
+            "mlkem_aes256gcm mode requires MLKEM_SESSION_REGISTRY_PATH and "
+            "MLKEM_AUTHORITY_VERIFY_KEY_PATH."
+        )
+
+    registry_path = Path(registry_path_raw)
+    verify_key_path = Path(verify_key_path_raw)
+    if not registry_path.is_file():
+        raise MLKEMSecurityError(f"ML-KEM session registry not found: {registry_path}")
+    if not verify_key_path.is_file():
+        raise MLKEMSecurityError(f"Authority verification key not found: {verify_key_path}")
+
+    try:
+        verify_key = serialization.load_pem_public_key(verify_key_path.read_bytes())
+    except Exception as exc:
+        raise MLKEMSecurityError(f"Failed to load authority verification public key: {exc}") from exc
+
+    try:
+        raw_registry = json.loads(registry_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise MLKEMSecurityError(f"Invalid ML-KEM session registry JSON: {exc}") from exc
+
+    if not isinstance(raw_registry, dict):
+        raise MLKEMSecurityError("ML-KEM session registry must be a JSON object mapping session_id to path.")
+
+    session_map: Dict[str, Path] = {}
+    base_dir = registry_path.parent
+    for sid, bundle_entry in raw_registry.items():
+        if not isinstance(sid, str) or not sid or not isinstance(bundle_entry, str) or not bundle_entry:
+            raise MLKEMSecurityError("ML-KEM session registry entries must map non-empty session_id to bundle path.")
+        entry_path = Path(bundle_entry)
+        session_map[sid] = entry_path if entry_path.is_absolute() else (base_dir / entry_path)
+
+    return session_map, verify_key
+
+
+def build_mlkem_public_key_provider(
+    session_registry: Dict[str, Path],
+    authority_verify_key: Any,
+) -> Callable[[str], AuthenticatedElectionPublicKey]:
+    """
+    Builds a fail-closed per-session ML-KEM public-key provider backed by the
+    trusted server-side session registry and Election Authority verification key.
+    """
+    frozen_registry = dict(session_registry)
+
+    def mlkem_public_key_provider(session_id: str) -> AuthenticatedElectionPublicKey:
+        if not isinstance(session_id, str) or session_id not in frozen_registry:
+            raise MLKEMSecurityError(
+                f"No ML-KEM public-key bundle registered for session '{session_id}'."
             )
-        verify_key = serialization.load_pem_public_key(Path(verify_key_path).read_bytes())
-        return load_authenticated_public_key_from_file(
-            bundle_path,
-            authority_verify_key=verify_key,
-        )
+        bundle_path = frozen_registry[session_id]
+        try:
+            return load_authenticated_public_key_from_file(
+                bundle_path,
+                authority_verify_key=authority_verify_key,
+                expected_session_id=session_id,
+                require_session_binding=True,
+            )
+        except PQCSecurityError as exc:
+            raise MLKEMSecurityError(str(exc)) from exc
 
-    pk_path = os.environ.get("MLKEM_PUBLIC_KEY_PATH")
-    pk_sha256 = os.environ.get("MLKEM_PUBLIC_KEY_SHA256")
-    kem_alg = os.environ.get("MLKEM_ALG", DEFAULT_MLKEM_ALG)
-    if pk_path and pk_sha256:
-        return load_authenticated_public_key_from_file(
-            pk_path,
-            expected_fingerprint_sha256=pk_sha256,
-            kem_alg=kem_alg,
-        )
-
-    raise VotingError(
-        "mlkem_aes256gcm mode requires authenticated public key configuration "
-        "(MLKEM_PUBLIC_KEY_BUNDLE_PATH + MLKEM_AUTHORITY_VERIFY_KEY_PATH, or "
-        "MLKEM_PUBLIC_KEY_PATH + MLKEM_PUBLIC_KEY_SHA256)."
-    )
+    return mlkem_public_key_provider
 
 
 def create_default_engine():
@@ -91,11 +132,13 @@ def create_default_engine():
             auth_key_provider=simulation_auth_key_provider,
         )
     if crypto_mode == CRYPTO_MODE_MLKEM_AES256GCM:
-        auth_pk = _load_configured_mlkem_public_key()
+        session_registry, verify_key = _load_mlkem_session_registry()
+        provider = build_mlkem_public_key_provider(session_registry, verify_key)
         return VotingEngine(
             use_postgres=True,
             crypto_mode=CRYPTO_MODE_MLKEM_AES256GCM,
-            mlkem_public_key=auth_pk,
+            mlkem_public_key_provider=provider,
+            mlkem_require_session_key=True,
         )
     raise VotingError(f"Unsupported VOTING_CRYPTO_MODE '{crypto_mode}'.")
 

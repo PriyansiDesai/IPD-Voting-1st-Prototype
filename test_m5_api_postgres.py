@@ -12,21 +12,25 @@ Safety & Isolation Guarantees:
 - Uses a synthetic principal dependency override solely for test execution (does NOT exercise OIDC).
 """
 
+import json
 import os
+from pathlib import Path
+import tempfile
 import unittest
 from urllib.parse import urlparse
 import uuid
 
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ed25519
 from fastapi.testclient import TestClient
 
 from voting.pqc_mlkem import (
     CRYPTO_MODE_MLKEM_AES256GCM,
     ENVELOPE_VERSION,
-    authenticate_public_key_bytes,
+    create_signed_public_key_bundle,
     generate_election_keypair,
     parse_mlkem_envelope,
 )
-from voting.voting_engine import VotingEngine
 
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
@@ -59,11 +63,18 @@ class TestM5ApiPostgresIntegration(unittest.TestCase):
 
         verified_target_db = False
         inserted_rows = False
-        original_db_url = os.environ.get("DATABASE_URL")
+        env_keys = (
+            "DATABASE_URL",
+            "VOTING_CRYPTO_MODE",
+            "MLKEM_SESSION_REGISTRY_PATH",
+            "MLKEM_AUTHORITY_VERIFY_KEY_PATH",
+        )
+        original_env = {k: os.environ.get(k) for k in env_keys}
         api_mod = None
         original_engine = None
         original_overrides = None
         mlkem_engine = None
+        tmpdir = None
 
         try:
             # Verify connected database is strictly test_ipd_voting BEFORE any write
@@ -128,29 +139,49 @@ class TestM5ApiPostgresIntegration(unittest.TestCase):
             finally:
                 conn.close()
 
-            # Set DATABASE_URL to the verified TEST_DATABASE_URL BEFORE importing api
+            # Create ephemeral ML-KEM-768 keypair (private key kept in memory only) and signed session bundle
+            sk, _, fp = generate_election_keypair("ML-KEM-768")
+            authority_sk = ed25519.Ed25519PrivateKey.generate()
+            bundle_json = create_signed_public_key_bundle(
+                sk.public_key(),
+                authority_sk,
+                kem_alg="ML-KEM-768",
+                session_id=session_id,
+            )
+            verify_pem = authority_sk.public_key().public_bytes(
+                encoding=serialization.Encoding.PEM,
+                format=serialization.PublicFormat.SubjectPublicKeyInfo,
+            )
+
+            tmpdir = tempfile.TemporaryDirectory()
+            tmp = Path(tmpdir.name)
+            verify_path = tmp / "authority_pub.pem"
+            bundle_path = tmp / f"{session_id}.bundle.json"
+            registry_path = tmp / "mlkem_session_registry.json"
+
+            verify_path.write_bytes(verify_pem)
+            bundle_path.write_text(bundle_json, encoding="utf-8")
+            registry_path.write_text(
+                json.dumps({session_id: str(bundle_path)}),
+                encoding="utf-8",
+            )
+
+            # Configure DB + ML-KEM registry env vars BEFORE importing api
             os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+            os.environ["VOTING_CRYPTO_MODE"] = CRYPTO_MODE_MLKEM_AES256GCM
+            os.environ["MLKEM_SESSION_REGISTRY_PATH"] = str(registry_path)
+            os.environ["MLKEM_AUTHORITY_VERIFY_KEY_PATH"] = str(verify_path)
+
             import api as api_mod
 
             original_engine = api_mod.engine
             original_overrides = dict(api_mod.app.dependency_overrides)
 
-            # Prepare ephemeral ML-KEM-768 keypair (private key kept in memory only, outside DB)
-            sk, raw_ek, fp = generate_election_keypair("ML-KEM-768")
-            auth_pk = authenticate_public_key_bytes(
-                raw_ek,
-                fp,
-                kem_alg="ML-KEM-768",
-                session_id=session_id,
-                require_session_binding=True,
-            )
-
-            mlkem_engine = VotingEngine(
-                use_postgres=True,
-                crypto_mode=CRYPTO_MODE_MLKEM_AES256GCM,
-                mlkem_public_key=auth_pk,
-                mlkem_require_session_key=True,
-            )
+            mlkem_engine = api_mod.create_default_engine()
+            self.assertEqual(mlkem_engine.crypto_mode, CRYPTO_MODE_MLKEM_AES256GCM)
+            self.assertTrue(mlkem_engine.mlkem_require_session_key)
+            self.assertIsNone(mlkem_engine.mlkem_public_key)
+            self.assertIsNotNone(mlkem_engine.mlkem_public_key_provider)
             api_mod.engine = mlkem_engine
 
             # Synthetic principal override solely for this integration test (does NOT exercise OIDC)
@@ -220,20 +251,24 @@ class TestM5ApiPostgresIntegration(unittest.TestCase):
             self.assertEqual(tally["counts"], {candidate_id: 1})
 
         finally:
-            # Restore FastAPI app state and env vars even if setup fails partway through
+            # Restore FastAPI app state and all modified env vars even if setup fails partway through
             if api_mod is not None:
                 if original_overrides is not None:
                     api_mod.app.dependency_overrides = original_overrides
                 api_mod.engine = original_engine
-            if original_db_url is None:
-                os.environ.pop("DATABASE_URL", None)
-            else:
-                os.environ["DATABASE_URL"] = original_db_url
+            for key, orig_val in original_env.items():
+                if orig_val is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = orig_val
 
             if mlkem_engine is not None and getattr(mlkem_engine, "repo", None) is not None:
                 pool = getattr(mlkem_engine.repo, "pool", None)
                 if pool is not None and not pool.closed:
                     pool.closeall()
+
+            if tmpdir is not None:
+                tmpdir.cleanup()
 
             # Remove ONLY rows created by this test in foreign-key-safe order
             if verified_target_db and inserted_rows:
