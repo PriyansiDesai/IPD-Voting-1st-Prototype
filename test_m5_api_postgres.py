@@ -59,103 +59,107 @@ class TestM5ApiPostgresIntegration(unittest.TestCase):
 
         verified_target_db = False
         inserted_rows = False
-
-        # Verify connected database is strictly test_ipd_voting BEFORE any write
-        conn = psycopg2.connect(TEST_DATABASE_URL)
-        try:
-            with conn.cursor() as cur:
-                cur.execute("SELECT current_database()")
-                connected_db = cur.fetchone()[0]
-                self.assertEqual(
-                    connected_db,
-                    "test_ipd_voting",
-                    f"Connected to '{connected_db}' instead of 'test_ipd_voting'.",
-                )
-                verified_target_db = True
-
-                # Seed uniquely identified test-only rows in existing schema
-                cur.execute(
-                    "INSERT INTO voters (voter_id, name, department, role) VALUES (%s, %s, %s, %s)",
-                    (voter_id, f"M5 Test Voter {uid}", "QA", "Tester"),
-                )
-                cur.execute(
-                    "INSERT INTO candidates (candidate_id, candidate_name) VALUES (%s, %s)",
-                    (candidate_id, f"M5 Test Candidate {uid}"),
-                )
-                cur.execute(
-                    """
-                    INSERT INTO voting_sessions
-                        (session_id, title, question, session_type, start_time, end_time, status)
-                    VALUES
-                        (%s, %s, NULL, 'candidate_election',
-                         CURRENT_TIMESTAMP - INTERVAL '1 hour',
-                         CURRENT_TIMESTAMP + INTERVAL '1 hour',
-                         'DRAFT')
-                    """,
-                    (session_id, f"M5 API Integration Session {uid}"),
-                )
-                cur.execute(
-                    "INSERT INTO session_voters (session_id, voter_id) VALUES (%s, %s)",
-                    (session_id, voter_id),
-                )
-                cur.execute(
-                    """
-                    INSERT INTO session_choices
-                        (session_choice_id, session_id, session_type, candidate_id)
-                    VALUES (%s, %s, 'candidate_election', %s)
-                    """,
-                    (session_choice_id, session_id, candidate_id),
-                )
-                cur.execute(
-                    "INSERT INTO voter_identities (issuer, subject, voter_id) VALUES (%s, %s, %s)",
-                    (issuer, subject, voter_id),
-                )
-                cur.execute(
-                    "UPDATE voting_sessions SET status = 'ACTIVE' WHERE session_id = %s",
-                    (session_id,),
-                )
-            conn.commit()
-            inserted_rows = True
-        except Exception:
-            conn.rollback()
-            raise
-        finally:
-            conn.close()
-
-        # Prepare ephemeral ML-KEM-768 keypair (private key kept in memory only, outside DB)
-        sk, raw_ek, fp = generate_election_keypair("ML-KEM-768")
-        auth_pk = authenticate_public_key_bytes(
-            raw_ek,
-            fp,
-            kem_alg="ML-KEM-768",
-            session_id=session_id,
-            require_session_binding=True,
-        )
-
-        import api
-
-        original_engine = api.engine
-        original_overrides = dict(api.app.dependency_overrides)
         original_db_url = os.environ.get("DATABASE_URL")
+        api_mod = None
+        original_engine = None
+        original_overrides = None
         mlkem_engine = None
 
         try:
+            # Verify connected database is strictly test_ipd_voting BEFORE any write
+            conn = psycopg2.connect(TEST_DATABASE_URL)
+            try:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT current_database()")
+                    connected_db = cur.fetchone()[0]
+                    self.assertEqual(
+                        connected_db,
+                        "test_ipd_voting",
+                        f"Connected to '{connected_db}' instead of 'test_ipd_voting'.",
+                    )
+                    verified_target_db = True
+
+                    # Seed uniquely identified test-only rows in existing schema
+                    cur.execute(
+                        "INSERT INTO voters (voter_id, name, department, role) VALUES (%s, %s, %s, %s)",
+                        (voter_id, f"M5 Test Voter {uid}", "QA", "Tester"),
+                    )
+                    cur.execute(
+                        "INSERT INTO candidates (candidate_id, candidate_name) VALUES (%s, %s)",
+                        (candidate_id, f"M5 Test Candidate {uid}"),
+                    )
+                    cur.execute(
+                        """
+                        INSERT INTO voting_sessions
+                            (session_id, title, question, session_type, start_time, end_time, status)
+                        VALUES
+                            (%s, %s, NULL, 'candidate_election',
+                             CURRENT_TIMESTAMP - INTERVAL '1 hour',
+                             CURRENT_TIMESTAMP + INTERVAL '1 hour',
+                             'DRAFT')
+                        """,
+                        (session_id, f"M5 API Integration Session {uid}"),
+                    )
+                    cur.execute(
+                        "INSERT INTO session_voters (session_id, voter_id) VALUES (%s, %s)",
+                        (session_id, voter_id),
+                    )
+                    cur.execute(
+                        """
+                        INSERT INTO session_choices
+                            (session_choice_id, session_id, session_type, candidate_id)
+                        VALUES (%s, %s, 'candidate_election', %s)
+                        """,
+                        (session_choice_id, session_id, candidate_id),
+                    )
+                    cur.execute(
+                        "INSERT INTO voter_identities (issuer, subject, voter_id) VALUES (%s, %s, %s)",
+                        (issuer, subject, voter_id),
+                    )
+                    cur.execute(
+                        "UPDATE voting_sessions SET status = 'ACTIVE' WHERE session_id = %s",
+                        (session_id,),
+                    )
+                conn.commit()
+                inserted_rows = True
+            except Exception:
+                conn.rollback()
+                raise
+            finally:
+                conn.close()
+
+            # Set DATABASE_URL to the verified TEST_DATABASE_URL BEFORE importing api
             os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+            import api as api_mod
+
+            original_engine = api_mod.engine
+            original_overrides = dict(api_mod.app.dependency_overrides)
+
+            # Prepare ephemeral ML-KEM-768 keypair (private key kept in memory only, outside DB)
+            sk, raw_ek, fp = generate_election_keypair("ML-KEM-768")
+            auth_pk = authenticate_public_key_bytes(
+                raw_ek,
+                fp,
+                kem_alg="ML-KEM-768",
+                session_id=session_id,
+                require_session_binding=True,
+            )
+
             mlkem_engine = VotingEngine(
                 use_postgres=True,
                 crypto_mode=CRYPTO_MODE_MLKEM_AES256GCM,
                 mlkem_public_key=auth_pk,
                 mlkem_require_session_key=True,
             )
-            api.engine = mlkem_engine
+            api_mod.engine = mlkem_engine
 
             # Synthetic principal override solely for this integration test (does NOT exercise OIDC)
             def synthetic_principal():
-                return api.Principal(issuer=issuer, subject=subject)
+                return api_mod.Principal(issuer=issuer, subject=subject)
 
-            api.app.dependency_overrides[api.get_current_principal] = synthetic_principal
+            api_mod.app.dependency_overrides[api_mod.get_current_principal] = synthetic_principal
 
-            client = TestClient(api.app)
+            client = TestClient(api_mod.app)
             resp = client.post(
                 "/vote",
                 json={"session_id": session_id, "candidate_id": candidate_id},
@@ -216,9 +220,11 @@ class TestM5ApiPostgresIntegration(unittest.TestCase):
             self.assertEqual(tally["counts"], {candidate_id: 1})
 
         finally:
-            # Restore FastAPI app state and env vars
-            api.app.dependency_overrides = original_overrides
-            api.engine = original_engine
+            # Restore FastAPI app state and env vars even if setup fails partway through
+            if api_mod is not None:
+                if original_overrides is not None:
+                    api_mod.app.dependency_overrides = original_overrides
+                api_mod.engine = original_engine
             if original_db_url is None:
                 os.environ.pop("DATABASE_URL", None)
             else:
