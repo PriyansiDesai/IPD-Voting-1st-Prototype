@@ -1,6 +1,6 @@
 # ML-KEM Key Operations (M5 Prototype Procedure)
 
-This runbook documents the operational lifecycle for M5 post-quantum key-establishment keys (`mlkem_aes256gcm` mode) based on [voting/pqc_mlkem.py](../voting/pqc_mlkem.py), [key_management_cli.py](../key_management_cli.py), [apps/api.py](../apps/api.py), [voting/voting_engine.py](../voting/voting_engine.py), [voting/postgres_db.py](../voting/postgres_db.py), and [cli/tally_cli.py](../cli/tally_cli.py).
+This runbook documents the operational lifecycle for M5 post-quantum key-establishment keys (`mlkem_aes256gcm` mode) based on [voting/pqc_mlkem.py](../voting/pqc_mlkem.py), [cli/key_management_cli.py](../cli/key_management_cli.py), [apps/api.py](../apps/api.py), [voting/voting_engine.py](../voting/voting_engine.py), [voting/postgres_db.py](../voting/postgres_db.py), and [cli/tally_cli.py](../cli/tally_cli.py).
 
 > [!WARNING]
 > **Prototype Limitation — Not HSM / Production Custody:**
@@ -19,10 +19,10 @@ This runbook documents the operational lifecycle for M5 post-quantum key-establi
 
 Run key-ceremony commands from the repository root on an **offline administration host**, storing all generated key artifacts in a dedicated directory **outside the repository working tree**:
 
-1. Generate the prototype `ML-DSA-65` authority keypair using [key_management_cli.py](../key_management_cli.py):
+1. Generate the prototype `ML-DSA-65` authority keypair using [cli/key_management_cli.py](../cli/key_management_cli.py):
 
    ```powershell
-   python -B key_management_cli.py generate-authority `
+   python -B -m cli.key_management_cli generate-authority `
      --private-key-file C:\secure\offline-keys\authority_sk.pem `
      --public-key-file C:\secure\offline-keys\authority_pub.pem
    ```
@@ -43,7 +43,7 @@ Generate one dedicated ML-KEM keypair per election `session_id` before opening t
 1. Run `create-session` on the offline administration host:
 
    ```powershell
-   python -B key_management_cli.py create-session SESS-2026-01 `
+   python -B -m cli.key_management_cli create-session SESS-2026-01 `
      --kem-alg ML-KEM-768 `
      --authority-key-file C:\secure\offline-keys\authority_sk.pem `
      --output-dir C:\secure\offline-keys\sessions `
