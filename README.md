@@ -118,6 +118,9 @@ Synthetic CSVs: 400 voters, 15 candidates, 18 ballot options, 8 sessions (`candi
 
 ### `docs/`
 
+- `SYSTEM_DESIGN.md`: **start here.** The end-to-end design: actors, the whole stack, architecture, the election lifecycle, crypto, data, API, security, gaps and roadmap.
+- `FRONTEND_PLAN.md`: design and build phases for the QuantumVote frontend prototype.
+- `MLKEM_KEY_OPERATIONS.md`: key ceremony and tally runbook for ML-KEM mode.
 - `CRYPTOGRAPHY_MODES.md`: the two encryption modes compared, and FIPS 203 notes.
 - `DATABASE_ROLES.md`: least-privilege PostgreSQL roles.
 - `BACKUP_RESTORE.md`: encrypted backup and restore procedure.
