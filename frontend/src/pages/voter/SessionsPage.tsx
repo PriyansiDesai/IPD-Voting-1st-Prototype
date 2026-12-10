@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, CalendarClock, CircleCheckBig, Inbox, Vote } from 'lucide-react';
-import { Badge, EmptyState, PageHeader, Skeleton, Tabs, buttonClasses } from '../../components/ui';
+import { Badge, EmptyState, LoadError, PageHeader, Skeleton, Tabs, buttonClasses } from '../../components/ui';
 import { SessionCard } from '../../components/voting/SessionCard';
 import { useApi } from '../../hooks/useApi';
 import { demo, getMe, getSessions } from '../../services/api';
@@ -100,7 +100,9 @@ export default function SessionsPage() {
       </div>
 
       <div role="tabpanel" id={`sessions-panel-${current}`} aria-labelledby={`sessions-tab-${current}`}>
-        {!sessions.data ? (
+        {sessions.error && !sessions.data ? (
+          <LoadError error={sessions.error} onRetry={sessions.reload} />
+        ) : !sessions.data ? (
           <div className="grid gap-4 md:grid-cols-2">
             <Skeleton className="h-52" />
             <Skeleton className="h-52" />

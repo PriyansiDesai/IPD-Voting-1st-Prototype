@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Outlet, useNavigate, useSearchParams } from 'r
 import { LogOut, Menu, X } from 'lucide-react';
 import Logo from '../components/brand/Logo';
 import PrototypePill from '../components/ui/PrototypePill';
-import { Skeleton } from '../components/ui';
+import { LoadError, Skeleton } from '../components/ui';
 import { PresenterPanel } from '../components/voting/PresenterPanel';
 import { useApi } from '../hooks/useApi';
 import { getMe } from '../services/api';
@@ -109,6 +109,8 @@ export default function VoterLayout() {
       <main id="main" className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
         {me.data ? (
           <Outlet />
+        ) : me.error ? (
+          <LoadError error={me.error} onRetry={me.reload} />
         ) : (
           <div className="space-y-4" aria-busy>
             <Skeleton className="h-10 w-64" />

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Atom, BadgeCheck, CheckCircle2, Clock, Gavel, Inbox, ListChecks, ScrollText, ShieldAlert, Vote } from 'lucide-react';
 import { KpiCard } from '../../components/admin/KpiCard';
-import { Badge, Card, CardHeader, EmptyState, PageHeader, Skeleton, buttonClasses } from '../../components/ui';
+import { Badge, Card, CardHeader, EmptyState, LoadError, PageHeader, Skeleton, buttonClasses } from '../../components/ui';
 import { Gauge } from '../../components/charts';
 import { useApi } from '../../hooks/useApi';
 import { admin, demo } from '../../services/api';
@@ -37,6 +37,15 @@ export default function DashboardPage() {
   const now = demo.now();
   const leader = liveDetail.data?.results.tally[0];
   const items = o ? attentionItems(o) : [];
+
+  if (overview.error && !o) {
+    return (
+      <>
+        <PageHeader title="Dashboard" />
+        <LoadError error={overview.error} onRetry={overview.reload} />
+      </>
+    );
+  }
 
   return (
     <>

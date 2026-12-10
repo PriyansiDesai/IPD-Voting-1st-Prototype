@@ -72,7 +72,7 @@
 | **Repository** | Organised into `apps/`, `cli/`, `voting/` (+ `voting/core/`), `frontend/`, `tests/`, `docs/`, `data/`, `simulation/`, `demos/` ✅ |
 | **Backend** | Voting API, Provisioning API, engine, both crypto modes, PostgreSQL layer, migrations 001–006, three CLIs ✅ |
 | **Tests** | **212 passed, 47 skipped** (PostgreSQL tests need `TEST_DATABASE_URL`), 0 failed ✅ |
-| **Frontend** | Phase 0 and A1–A4 done: theme, components and charts (`/dev/ui`), mock backend + service layer (`/dev/data`), and the full voter journey (login → setup → sessions → ballot → casting → receipt → verify → results), plus the admin area (dashboard, sessions, session detail, ledger, key exchange, provisioning, audit log). Polish (A5) next 🟡 |
+| **Frontend** | Phase 0 and A1–A5 done — demo-ready prototype: theme, components and charts (`/dev/ui`), mock backend + service layer (`/dev/data`), and the full voter journey (login → setup → sessions → ballot → casting → receipt → verify → results), plus the admin area (dashboard, sessions, session detail, ledger, key exchange, provisioning, audit log). Collapsible admin sidebar, How it works page, presenter reset, error states, 25-step browser test suite ✅ |
 | **Identity provider** | Not chosen or configured 🔲 |
 | **Hosting / CI** | None 🔲 |
 | **Biggest backend gaps** | G1 BB84 ballots can't be counted in PostgreSQL · G2 database ledger not hash-chained (section 18) |
@@ -630,7 +630,7 @@ Mock delay 300–800 ms. Same names as the real endpoints (section 11).
 | `/receipt/:id` ✅ | Receipt | Keep proof of your vote | Receipt card (ID, session, block, hash, protection) · privacy note · verify / download |
 | `/verify` ✅ | Verify | Check a receipt | One input · result card · how-it-works note |
 | `/sessions/:id/results` ✅ | Results | See who/what won | Row 1: result + turnout · Row 2: full count · Row 3: votes over time. **Closed sessions only** |
-| `/about` | How it works | Understand the technology | Pipeline explainer + disclaimers (A5) |
+| `/about` ✅ | How it works | Understand the technology | On-this-page menu · the five steps (plain + technical) · what you can check · two encryption modes · what’s simulated |
 
 **14.8.2 Admin** — split into one page per job instead of a single crowded dashboard:
 
@@ -731,7 +731,7 @@ Backend and frontend commands: [README.md](../README.md#common-commands). Everyt
 | API | Endpoints, auth, errors, admin | `tests/test_api`, `test_auth`, `test_provisioning_api` | ✅ |
 | DB integration | Migrations, reservations, retention, provisioning, M5 end to end | `tests/test_postgres_db`, `test_m5_api_postgres`, `test_admin_provisioning` | ✅ (need `TEST_DATABASE_URL`) |
 | Key tooling | Key ceremony CLI incl. in-repo path / symlink / junction refusal | `tests/test_key_management_cli.py` | ✅ |
-| Frontend | Vitest + Testing Library; Playwright voter-journey smoke test | `frontend/` | 🔲 |
+| Frontend | Browser end-to-end tests (playwright-core + installed Chrome): voter and admin journeys, 25 steps, incl. phone-width overflow checks | `frontend/e2e/`, `npm run test:e2e` | ✅ (component unit tests 🔲) |
 | Security | Dependency audit, secret scanning | CI | 🔲 |
 
 **Current:** 212 passed · 47 skipped · 0 failed.
@@ -769,7 +769,7 @@ Three workstreams run in parallel: **FE** (frontend), **BE** (backend) and **OPS
 | **A2. Mock layer** ✅ | FE | Data + behaviour | `types/api.ts`, `mocks/` (dataset, seed, pipeline, SHA-256 hash-chained ledger, persisted db, demo clock), `services/api.ts`, `stores/` (auth, demo settings), `hooks/useApi`, inspector at `/dev/data` | Services return seeded data; all backend error cases simulated (verified by a scripted check) | A1 |
 | **A3. Voter flow** ✅ | FE | Clickable voter journey | Login picker, Provision, Sessions, Ballot (3 types), Casting pipeline, Receipt, Verify, Results; page principles in §14.8 | A voter can vote in SESS-004 end to end, incl. eavesdropper abort + retry (verified by a scripted browser run) | A2 |
 | **A4. Admin flow** ✅ | FE | Clickable admin area, one page per job | Dashboard, Sessions, Session detail + actions, Ledger + tamper demo, Key exchange, Provisioning, Audit log (§14.8.2) | An admin can close and certify a session and see the results (verified by a scripted browser run) | A2 |
-| **A5. Polish** | FE | Presentation-ready | Presenter panel, About, empty/loading/error states, responsive + keyboard pass, Vitest + Playwright smoke | Demo run-through with no dead ends | A3, A4 |
+| **A5. Polish** ✅ | FE | Presentation-ready | Presenter panel, About, empty/loading/error states, responsive + keyboard pass, collapsible admin sidebar, browser end-to-end tests | Demo run-through with no dead ends | A3, A4 |
 | **B1. Crypto mode decision** | BE | Close G1 | Implement the decision from section 21, Q1 | Every stored ballot is countable | — |
 | **B2. Ledger hashing** | BE | Close G2 | Migration 007, hash chain in `finalize_vote`, `verify_ledger()` | Tampering with a row is detected in tests | — |
 | **B3. Results + receipts** | BE | Close G3, G4 | `session_results`, publish endpoint, `GET /sessions/{id}/results`, `GET /receipts/{id}` | Endpoints + tests | B2 |
@@ -800,7 +800,7 @@ B5 ──► C1 ─────────────────────�
 5. **B2** ledger hashing (can run in parallel with A3/A4)
 6. ~~**A4** admin flow~~ ✅
 7. **B3–B5** backend endpoints
-8. **A5** polish → **demo-ready prototype** ← *next (frontend)*
+8. ~~**A5** polish~~ ✅ → **demo-ready prototype**
 9. **C1–C3** identity, integration, CI/staging
 
 ---

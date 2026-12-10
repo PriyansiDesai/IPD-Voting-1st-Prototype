@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CheckCircle2, RefreshCw, ShieldAlert, ShieldCheck, Skull, XCircle } from 'lucide-react';
-import { Button, Card, Modal, PageHeader, PillSelect, Skeleton } from '../../components/ui';
+import { Button, Card, LoadError, Modal, PageHeader, PillSelect, Skeleton } from '../../components/ui';
 import { useAction } from '../../hooks/useAction';
 import { useApi } from '../../hooks/useApi';
 import { admin } from '../../services/api';
@@ -45,7 +45,9 @@ export default function LedgerPage() {
       />
 
       {/* Status first */}
-      {!l ? (
+      {ledger.error && !l ? (
+        <LoadError error={ledger.error} onRetry={ledger.reload} />
+      ) : !l ? (
         <Skeleton className="h-28" />
       ) : (
         <Card className={cn('flex flex-wrap items-center gap-5', l.chain_valid ? 'border-success/40' : 'border-alert/50')}>

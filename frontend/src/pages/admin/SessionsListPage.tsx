@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Gavel } from 'lucide-react';
-import { Badge, Card, PageHeader, Skeleton, Table, Tabs, type Column } from '../../components/ui';
+import { Badge, Card, LoadError, PageHeader, Skeleton, Table, Tabs, type Column } from '../../components/ui';
 import { SessionStatusBadge } from '../../components/voting/SessionStatusBadge';
 import { useApi } from '../../hooks/useApi';
 import { admin } from '../../services/api';
@@ -85,7 +85,9 @@ export default function SessionsListPage() {
         ]}
       />
       <Card role="tabpanel" id={`admin-sessions-panel-${filter}`} aria-labelledby={`admin-sessions-tab-${filter}`}>
-        {overview.data ? (
+        {overview.error && !overview.data ? (
+          <LoadError error={overview.error} onRetry={overview.reload} className="border-0" />
+        ) : overview.data ? (
           <Table
             caption="Voting sessions"
             columns={COLUMNS}

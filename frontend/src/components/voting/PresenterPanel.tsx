@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Presentation, X } from 'lucide-react';
-import { PillSelect } from '../ui';
+import { Presentation, RotateCcw, X } from 'lucide-react';
+import { PillSelect, useToast } from '../ui';
+import { demo } from '../../services/api';
 import { useDemoStore, type DemoSpeed } from '../../stores/demoStore';
 import type { CryptoMode } from '../../types/api';
 import { cn } from '../../utils/cn';
@@ -9,12 +10,14 @@ import { cn } from '../../utils/cn';
  * Floating presenter controls (decision F3: admins, or anyone with ?demo=1).
  * Changes how the next vote's pipeline behaves; nothing here exists in the real system.
  */
-export function PresenterPanel() {
+export function PresenterPanel({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const { eavesdrop, cryptoMode, speed, set } = useDemoStore();
+  const toast = useToast();
 
   return (
-    <div className="fixed bottom-4 left-4 z-40">
+    <div className={cn('fixed bottom-4 left-4 z-40', className)}>
       {open ? (
         <div className="w-72 rounded-card border border-line bg-surface-2 p-4 shadow-2xl">
           <div className="mb-4 flex items-center justify-between">
@@ -56,7 +59,7 @@ export function PresenterPanel() {
           </div>
 
           <div className="flex items-center justify-between gap-3 py-2 text-sm">
-            <span>Animation</span>
+            <span>Animation speed</span>
             <PillSelect
               label="Animation speed"
               value={speed}
@@ -67,6 +70,34 @@ export function PresenterPanel() {
                 { value: 'fast', label: 'Fast' },
               ]}
             />
+          </div>
+
+          <div className="mt-3 border-t border-line pt-3">
+            {confirmReset ? (
+              <div className="flex items-center gap-2">
+                <span className="flex-1 text-xs text-ink-muted">Remove all votes and changes made in this browser?</span>
+                <button className="rounded-full px-3 py-1.5 text-xs text-ink-muted hover:text-ink" onClick={() => setConfirmReset(false)}>
+                  Cancel
+                </button>
+                <button
+                  className="rounded-full bg-alert px-3 py-1.5 text-xs font-medium text-white"
+                  onClick={() => {
+                    demo.reset();
+                    setConfirmReset(false);
+                    toast({ title: 'Demo data reset', description: 'The seeded history has been restored.', tone: 'info' });
+                  }}
+                >
+                  Reset
+                </button>
+              </div>
+            ) : (
+              <button
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-line py-2 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-3 hover:text-ink"
+                onClick={() => setConfirmReset(true)}
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> Reset demo data
+              </button>
+            )}
           </div>
         </div>
       ) : (

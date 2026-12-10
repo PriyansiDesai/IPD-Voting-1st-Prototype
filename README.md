@@ -181,4 +181,5 @@ npm install
 npm run dev          # http://localhost:5173
 npm run data         # regenerate src/mocks/data/*.json after changing data/*.csv
 npm run build        # type-check + production build
+npm run test:e2e     # end-to-end tests in your installed Chrome (starts its own server)
 ```

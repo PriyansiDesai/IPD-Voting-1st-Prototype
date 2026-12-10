@@ -4,6 +4,7 @@ export { Card, CardHeader } from './Card';
 export { DeltaChip } from './DeltaChip';
 export { DetailList, type DetailItem } from './DetailList';
 export { EmptyState } from './EmptyState';
+export { LoadError } from './LoadError';
 export { PageHeader } from './PageHeader';
 export { IconButton } from './IconButton';
 export { Modal } from './Modal';

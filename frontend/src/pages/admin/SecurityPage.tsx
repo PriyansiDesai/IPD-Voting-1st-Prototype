@@ -1,4 +1,4 @@
-import { Card, CardHeader, PageHeader, Skeleton, Table, type Column } from '../../components/ui';
+import { Card, CardHeader, LoadError, PageHeader, Skeleton, Table, type Column } from '../../components/ui';
 import { LineArea, RingScore } from '../../components/charts';
 import { KpiCard } from '../../components/admin/KpiCard';
 import { useApi } from '../../hooks/useApi';
@@ -19,6 +19,15 @@ export default function SecurityPage() {
   const st = d?.stats;
   const headroom = st ? Math.max(0, 1 - st.avg_qber / st.qber_threshold) : 0;
   const aborts = d ? [...d.runs].filter((r) => !r.secure).reverse() : [];
+
+  if (data.error && !d) {
+    return (
+      <>
+        <PageHeader title="Key exchange" />
+        <LoadError error={data.error} onRetry={data.reload} />
+      </>
+    );
+  }
 
   return (
     <>

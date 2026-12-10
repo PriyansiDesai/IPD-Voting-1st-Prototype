@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "node e2e/run.mjs"
   },
   "dependencies": {
     "framer-motion": "11.11.1",
@@ -23,6 +24,7 @@
     "@types/react-dom": "18.3.0",
     "@vitejs/plugin-react": "4.3.2",
     "autoprefixer": "10.4.20",
+    "playwright-core": "1.47.2",
     "postcss": "8.4.47",
     "tailwindcss": "3.4.13",
     "typescript": "5.6.2",

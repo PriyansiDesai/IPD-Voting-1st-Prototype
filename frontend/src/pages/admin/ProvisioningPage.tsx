@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, Copy, KeyRound, Search } from 'lucide-react';
-import { Badge, Button, Card, CardHeader, PageHeader, Skeleton, Table, type Column } from '../../components/ui';
+import { Badge, Button, Card, CardHeader, LoadError, PageHeader, Skeleton, Table, type Column } from '../../components/ui';
 import { useAction } from '../../hooks/useAction';
 import { useApi } from '../../hooks/useApi';
 import { admin, demo } from '../../services/api';
@@ -121,7 +121,13 @@ export default function ProvisioningPage() {
         {/* History */}
         <Card className="lg:col-span-3">
           <CardHeader title="Issued codes" subtitle="Newest first" />
-          {tokens.data ? <Table caption="Issued setup codes" columns={columns} rows={tokens.data} rowKey={(t) => t.token} /> : <Skeleton className="h-40" />}
+          {tokens.error && !tokens.data ? (
+            <LoadError error={tokens.error} onRetry={tokens.reload} className="border-0" />
+          ) : tokens.data ? (
+            <Table caption="Issued setup codes" columns={columns} rows={tokens.data} rowKey={(t) => t.token} />
+          ) : (
+            <Skeleton className="h-40" />
+          )}
         </Card>
       </div>
     </>

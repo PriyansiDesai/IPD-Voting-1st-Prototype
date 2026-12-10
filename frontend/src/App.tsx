@@ -2,8 +2,9 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import VoterLayout from './layouts/VoterLayout';
 import AdminLayout from './layouts/AdminLayout';
 import LoginPage from './pages/LoginPage';
-import PlaceholderPage from './pages/PlaceholderPage';
 import NotFoundPage from './pages/NotFoundPage';
+import ScrollToTop from './components/ScrollToTop';
+import AboutPage from './pages/voter/AboutPage';
 import ProvisionPage from './pages/voter/ProvisionPage';
 import SessionsPage from './pages/voter/SessionsPage';
 import BallotPage from './pages/voter/BallotPage';
@@ -24,6 +25,8 @@ import DataInspectorPage from './pages/dev/DataInspectorPage';
 // Route map — see docs/MASTER_PLAN.md §14.8. One job per page.
 export default function App() {
   return (
+    <>
+    <ScrollToTop />
     <Routes>
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<LoginPage />} />
@@ -37,7 +40,7 @@ export default function App() {
         <Route path="/sessions/:sessionId/results" element={<ResultsPage />} />
         <Route path="/receipt/:voteId" element={<ReceiptPage />} />
         <Route path="/verify" element={<VerifyPage />} />
-        <Route path="/about" element={<PlaceholderPage title="How it works" phase={5} />} />
+        <Route path="/about" element={<AboutPage />} />
       </Route>
 
       {/* Admin area (A4) */}
@@ -58,5 +61,6 @@ export default function App() {
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    </>
   );
 }

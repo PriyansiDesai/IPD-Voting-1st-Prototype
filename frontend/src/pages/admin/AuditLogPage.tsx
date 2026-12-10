@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, Card, PageHeader, PillSelect, Skeleton, Table, type Column } from '../../components/ui';
+import { Badge, Card, LoadError, PageHeader, PillSelect, Skeleton, Table, type Column } from '../../components/ui';
 import { useApi } from '../../hooks/useApi';
 import { admin } from '../../services/api';
 import type { AuditEvent } from '../../types/api';
@@ -60,7 +60,9 @@ export default function AuditLogPage() {
         }
       />
       <Card>
-        {log.data ? (
+        {log.error && !log.data ? (
+          <LoadError error={log.error} onRetry={log.reload} className="border-0" />
+        ) : log.data ? (
           <Table caption="Audit events" columns={COLUMNS} rows={events} rowKey={(e) => String(e.id)} empty="No events match these filters." />
         ) : (
           <Skeleton className="h-64" />
