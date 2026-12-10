@@ -25,3 +25,6 @@ IPD-Voting-current.zip
 .env
 .venv/
 venv/
+
+# Local design inspiration (not part of the repo)
+inspo/

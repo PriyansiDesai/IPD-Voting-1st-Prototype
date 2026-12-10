@@ -604,7 +604,7 @@ class TestM2BB84AbortIntegration(unittest.TestCase):
     """
 
     def setUp(self):
-        self.engine = VotingEngine()
+        self.engine = VotingEngine(use_postgres=False)
         self.session_id = "SESS-004"
         self.engine.set_session_status(self.session_id, "ACTIVE")
         self.voter_id = "V001"

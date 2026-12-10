@@ -794,6 +794,10 @@ class TestVotingAPI(unittest.TestCase):
 
 
 class TestAdminCheckAuth(unittest.TestCase):
+    def tearDown(self):
+        from apps.api import app
+        app.dependency_overrides.clear()
+
     @patch.dict(os.environ, {"DEV_ADMIN_CHECK_ENABLED": "1"})
     def test_admin_check_auth(self):
         from apps.api import app, get_current_principal, Principal
@@ -856,7 +860,7 @@ class TestDefaultEngineAuthProvider(unittest.TestCase):
         from unittest.mock import patch, MagicMock
         
         self.original_engine = getattr(api, 'engine', None)
-        self.original_overrides = getattr(api.app, 'dependency_overrides', {})
+        self.original_overrides = dict(getattr(api.app, 'dependency_overrides', {}))
         
         # We set up a mocked engine for the request tests.
         # This isolates request behavior testing from startup wiring testing.
