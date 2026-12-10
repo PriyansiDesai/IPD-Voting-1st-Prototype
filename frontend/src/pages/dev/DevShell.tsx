@@ -38,7 +38,8 @@ export default function DevShell({ title, intro, children }: { title: ReactNode;
   );
 }
 
-export function DevSection({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+export function DevSection({ title, description, children, hidden }: { title: string; description?: string; children: ReactNode; hidden?: boolean }) {
+  if (hidden) return null;
   return (
     <section className="mt-14 first:mt-0">
       <h2 className="text-xl font-semibold tracking-tight">{title}</h2>

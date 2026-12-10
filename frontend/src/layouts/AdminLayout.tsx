@@ -1,14 +1,19 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Blocks, KeyRound, LayoutDashboard, ListChecks, LogOut, Menu, X } from 'lucide-react';
+import { Link, Navigate, NavLink, Outlet } from 'react-router-dom';
+import { Atom, Blocks, KeyRound, LayoutDashboard, ListChecks, LogOut, Menu, ScrollText, X } from 'lucide-react';
 import Logo from '../components/brand/Logo';
 import PrototypePill from '../components/ui/PrototypePill';
+import { PresenterPanel } from '../components/voting/PresenterPanel';
+import { useAuthStore } from '../stores/authStore';
 
+// One page per admin job (docs/MASTER_PLAN.md §14.8.2).
 const NAV = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/admin/sessions', label: 'Sessions', icon: ListChecks },
   { to: '/admin/ledger', label: 'Ledger', icon: Blocks },
+  { to: '/admin/security', label: 'Key exchange', icon: Atom },
   { to: '/admin/provisioning', label: 'Provisioning', icon: KeyRound },
+  { to: '/admin/audit', label: 'Audit log', icon: ScrollText },
 ];
 
 function SideNav({ onNavigate }: { onNavigate?: () => void }) {
@@ -36,6 +41,11 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
 
 export default function AdminLayout() {
   const [open, setOpen] = useState(false);
+  const principal = useAuthStore((s) => s.principal);
+  const signOut = useAuthStore((s) => s.signOut);
+
+  if (!principal) return <Navigate to="/login" replace />;
+  if (principal.kind !== 'admin') return <Navigate to="/sessions" replace />;
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
@@ -46,7 +56,7 @@ export default function AdminLayout() {
         </Link>
         <p className="mt-6 mb-2 px-3.5 text-xs uppercase tracking-wider text-ink-faint">Admin</p>
         <SideNav />
-        <Link to="/login" className="mt-auto flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm text-ink-muted hover:bg-surface-2 hover:text-ink">
+        <Link to="/login" onClick={() => signOut()} className="mt-auto flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm text-ink-muted hover:bg-surface-2 hover:text-ink">
           <LogOut className="h-4 w-4" /> Sign out
         </Link>
       </aside>
@@ -72,6 +82,9 @@ export default function AdminLayout() {
           <Outlet />
         </main>
       </div>
+
+      {/* Presenter controls are always available to admins (decision F3) */}
+      <PresenterPanel />
 
       {/* Mobile drawer */}
       {open && (

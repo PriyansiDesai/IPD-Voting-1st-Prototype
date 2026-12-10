@@ -209,6 +209,17 @@ export async function getMyReceipt(sessionId: string): Promise<VoteReceipt | nul
   return { ...r, block_hash: db.ledgers[sessionId][r.block_index].hash };
 }
 
+/** A receipt by id — only the voter who owns it can open it (part of GET /receipts/{id}). */
+export async function getReceipt(receiptId: string): Promise<VoteReceipt & { session_title: string }> {
+  await latency(150, 350);
+  const db = getDb();
+  const voterId = requireVoter(db);
+  const r = db.receipts[receiptId];
+  const owned = r && db.participation[r.session_id]?.[voterId]?.receipt_id === receiptId;
+  if (!owned) throw new ApiError(404, 'not_found', 'Receipt not found.');
+  return { ...r, block_hash: db.ledgers[r.session_id][r.block_index].hash, session_title: SESSION_BY_ID.get(r.session_id)?.title ?? r.session_id };
+}
+
 /**
  * POST /vote  (header Idempotency-Key)
  * Same rule order as VotingEngine.cast_vote + reserve_vote; crypto failures record nothing.

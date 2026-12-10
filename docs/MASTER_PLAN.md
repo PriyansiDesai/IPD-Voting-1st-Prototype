@@ -72,7 +72,7 @@
 | **Repository** | Organised into `apps/`, `cli/`, `voting/` (+ `voting/core/`), `frontend/`, `tests/`, `docs/`, `data/`, `simulation/`, `demos/` ✅ |
 | **Backend** | Voting API, Provisioning API, engine, both crypto modes, PostgreSQL layer, migrations 001–006, three CLIs ✅ |
 | **Tests** | **212 passed, 47 skipped** (PostgreSQL tests need `TEST_DATABASE_URL`), 0 failed ✅ |
-| **Frontend** | Phase 0, A1 and A2 done: scaffold, QuantumVote theme, layouts, routing, design-system components and charts (`/dev/ui`), mock backend + service layer with the backend's rules and errors (`/dev/data`) 🟡 |
+| **Frontend** | Phase 0, A1, A2 and A3 done: theme, components and charts (`/dev/ui`), mock backend + service layer (`/dev/data`), and the full voter journey (login → setup → sessions → ballot → casting → receipt → verify → results). Admin area (A4) next 🟡 |
 | **Identity provider** | Not chosen or configured 🔲 |
 | **Hosting / CI** | None 🔲 |
 | **Biggest backend gaps** | G1 BB84 ballots can't be counted in PostgreSQL · G2 database ledger not hash-chained (section 18) |
@@ -611,28 +611,38 @@ Mock delay 300–800 ms. Same names as the real endpoints (section 11).
 
 ### 14.8 Pages and flows
 
+**Page principles (agreed):**
+1. **One job per page.** Each page answers one question or completes one task; anything else is a link to its own page.
+2. **Answer first, detail second.** The top of a page shows the outcome or the next action (e.g. "Your vote is waiting", "Result: Meera Joshi"); supporting data comes below.
+3. **Nothing shown twice.** If something is highlighted (e.g. the waiting-vote card), it isn't repeated in the list below it.
+4. **Technical detail on demand.** Voter pages use plain language; technical values sit behind a toggle or on admin/About pages (F5).
+5. **Every page has the same frame:** back link (when nested) → status chips → title → one-line description → content → actions.
+
 **14.8.1 Voter:** `Login → (first time) Provision → My Sessions → Ballot → Confirm → Casting → Receipt → Verify / Results`
 
-| Route | Page | Contents |
-|---|---|---|
-| `/login` ✅ | Sign in | Brand panel + role choice (Phase 3: voter picker) |
-| `/provision` | First-time setup | Enter token → "Identity linked" |
-| `/sessions` | My sessions | Tabs Active / Upcoming / Completed; cards with status, countdown, "Voted ✓" |
-| `/sessions/:id` | Ballot | Candidate tiles / Yes-No(-Abstain) tiles / option list → review → confirm |
-| `/sessions/:id/casting` | Casting | Pipeline stepper (14.7) |
-| `/receipt/:id` | Receipt | Receipt card, copy/download, privacy note |
-| `/verify` | Verify | Receipt lookup → "Recorded in block #N, chain intact ✓" |
-| `/sessions/:id/results` | Results | **Completed only:** winner, tally bars, turnout gauge, votes over time |
-| `/about` | How it works | Pipeline explainer + disclaimers (fully technical) |
+| Route | Page | Its one job | Contents (top → bottom) |
+|---|---|---|---|
+| `/login` ✅ | Sign in | Choose who you are | Suggested demo voter · administrator · search all 400 voters |
+| `/provision` ✅ | First-time setup | Link your account | One code field · prototype hint · "sign in as someone else" |
+| `/sessions` ✅ | My sessions | See what needs your vote | Greeting + status line · yellow "Your vote is waiting" card(s) · tabs Open / Upcoming / Closed (waiting session not repeated) |
+| `/sessions/:id` ✅ | Ballot | Make one choice | Status chips + closing time · question · choices (candidate grid / Yes-No tiles / lettered list) · sticky review bar · confirm dialog. Already voted / not open → a single explanatory panel instead |
+| `/sessions/:id/casting` ✅ | Casting | Watch the vote being secured | Five plain steps · "Show technical details" toggle · outcome card (receipt, or eavesdropper abort + try again) |
+| `/receipt/:id` ✅ | Receipt | Keep proof of your vote | Receipt card (ID, session, block, hash, protection) · privacy note · verify / download |
+| `/verify` ✅ | Verify | Check a receipt | One input · result card · how-it-works note |
+| `/sessions/:id/results` ✅ | Results | See who/what won | Row 1: result + turnout · Row 2: full count · Row 3: votes over time. **Closed sessions only** |
+| `/about` | How it works | Understand the technology | Pipeline explainer + disclaimers (A5) |
 
-**14.8.2 Admin:**
+**14.8.2 Admin** — split into one page per job instead of a single crowded dashboard:
 
-| Route | Page | Contents |
-|---|---|---|
-| `/admin` | Dashboard | KPIs; session table; turnout gauge; live tally bars; activity heatmap; BB84 health ring; activity feed |
-| `/admin/sessions`, `/admin/sessions/:id` | Sessions / detail | Lifecycle actions (open, close + reason, certify, legal hold), results, turnout by department, audit log |
-| `/admin/ledger`, `/admin/sessions/:id/ledger` | Ledger | Chain of blocks; "Validate chain"; "Tamper" demo turns the chain red |
-| `/admin/provisioning` | Provisioning | Issue/copy tokens; issued/consumed list |
+| Route | Page | Its one job | Contents |
+|---|---|---|---|
+| `/admin` | Dashboard | See what needs attention | 4 KPIs · the live session (turnout + leader) · "needs action" list (e.g. sessions to certify) · links out |
+| `/admin/sessions` | Sessions | Find a session | Filterable table: status, ballots/eligible, certified |
+| `/admin/sessions/:id` | Session detail | Run one session | Header with lifecycle actions (close + reason, certify, legal hold) · tabs: Results · Turnout · Audit trail |
+| `/admin/ledger` | Ledger | Prove integrity | Session picker · chain status · block list · validate · tamper demo |
+| `/admin/security` | Key exchange | Watch BB84 health | Health ring · error-rate trend vs 11% limit · recent aborts |
+| `/admin/provisioning` | Provisioning | Onboard voters | Issue a code for a voter · issued / used / expired list |
+| `/admin/audit` | Audit log | Review admin actions | Filterable event list (no voter identities) |
 
 **14.8.3 Shared:** QuantumVote wordmark; an always-visible **"Prototype — simulated data"** pill ✅; voter top bar ✅; admin sidebar + mobile drawer ✅.
 
@@ -757,8 +767,8 @@ Three workstreams run in parallel: **FE** (frontend), **BE** (backend) and **OPS
 | **0. Foundations** ✅ | All | Clean base | Repo reorg; tests green; key CLI moved; docs; FE scaffold + theme + layouts + mock data | Pushed (`main`) | — |
 | **A1. Design system** ✅ | FE | Building blocks | `ui/` (Card, Button, Badge, DeltaChip, StatNumber, PillSelect, IconButton, Modal, Toast, Tabs, Table, Skeleton) + `charts/` (StripedBarChart, Gauge, RingScore, Heatmap, LineArea, Sparkline) on `/dev/ui` | All components render with sample data on desktop + mobile | 0 |
 | **A2. Mock layer** ✅ | FE | Data + behaviour | `types/api.ts`, `mocks/` (dataset, seed, pipeline, SHA-256 hash-chained ledger, persisted db, demo clock), `services/api.ts`, `stores/` (auth, demo settings), `hooks/useApi`, inspector at `/dev/data` | Services return seeded data; all backend error cases simulated (verified by a scripted check) | A1 |
-| **A3. Voter flow** | FE | Clickable voter journey | Login picker, Provision, Sessions, Ballot (3 types), Casting pipeline, Receipt, Verify, Results | A voter can vote in SESS-004 end to end, incl. eavesdropper abort + retry | A2 |
-| **A4. Admin flow** | FE | Clickable admin area | Dashboard, Session detail + actions, Ledger + tamper demo, Provisioning | An admin can close and certify a session and see the results | A2 |
+| **A3. Voter flow** ✅ | FE | Clickable voter journey | Login picker, Provision, Sessions, Ballot (3 types), Casting pipeline, Receipt, Verify, Results; page principles in §14.8 | A voter can vote in SESS-004 end to end, incl. eavesdropper abort + retry (verified by a scripted browser run) | A2 |
+| **A4. Admin flow** | FE | Clickable admin area, one page per job | Dashboard, Sessions, Session detail + actions, Ledger + tamper demo, Key exchange, Provisioning, Audit log (§14.8.2) | An admin can close and certify a session and see the results | A2 |
 | **A5. Polish** | FE | Presentation-ready | Presenter panel, About, empty/loading/error states, responsive + keyboard pass, Vitest + Playwright smoke | Demo run-through with no dead ends | A3, A4 |
 | **B1. Crypto mode decision** | BE | Close G1 | Implement the decision from section 21, Q1 | Every stored ballot is countable | — |
 | **B2. Ledger hashing** | BE | Close G2 | Migration 007, hash chain in `finalize_vote`, `verify_ledger()` | Tampering with a row is detected in tests | — |
@@ -785,10 +795,10 @@ B5 ──► C1 ─────────────────────�
 ### 19.3 Next steps, in order
 1. ~~**A1** design-system components (frontend)~~ ✅ (see `/dev/ui`)
 2. ~~**A2** mock layer and services~~ ✅ (see `/dev/data`)
-3. **A3** voter flow ← *next*
+3. ~~**A3** voter flow~~ ✅
 4. Decide **Q1** (production crypto mode) → **B1**
 5. **B2** ledger hashing (can run in parallel with A3/A4)
-6. **A4** admin flow
+6. **A4** admin flow ← *next (frontend)*
 7. **B3–B5** backend endpoints
 8. **A5** polish → **demo-ready prototype**
 9. **C1–C3** identity, integration, CI/staging

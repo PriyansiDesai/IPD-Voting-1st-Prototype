@@ -102,6 +102,7 @@ export default function DesignSystemPage() {
   const [tab, setTab] = useState('active');
   const [modalOpen, setModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [view, setView] = useState<'charts' | 'controls' | 'feedback' | 'colour'>('charts');
 
   return (
     <DevShell
@@ -110,12 +111,26 @@ export default function DesignSystemPage() {
           QuantumVote <span className="text-accent">components</span>
         </>
       }
-      intro="Every building block used by the voter and admin screens, shown with sample data. Phase A1 of the master plan."
+      intro="The building blocks used by the voter and admin screens, shown with sample data."
     >
-        {/* ── Dashboard preview ─────────────────────────────────────────── */}
-        <Section title="Dashboard preview" description="How the pieces combine — modelled on the inspo screenshots.">
-          <div className="grid gap-4 lg:grid-cols-12">
-            <Card className="lg:col-span-7">
+        <Tabs
+          className="mt-8"
+          label="Component groups"
+          idPrefix="ds"
+          value={view}
+          onChange={(v) => setView(v as typeof view)}
+          items={[
+            { id: 'charts', label: 'Charts' },
+            { id: 'controls', label: 'Controls' },
+            { id: 'feedback', label: 'Feedback' },
+            { id: 'colour', label: 'Colour' },
+          ]}
+        />
+
+        {/* ── Charts ────────────────────────────────────────────────────── */}
+        <Section hidden={view !== 'charts'} title="Charts" description="Each chart on its own, with sample voting data.">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card >
               <CardHeader
                 title="Live tally · Department Head Election"
                 action={
@@ -140,14 +155,14 @@ export default function DesignSystemPage() {
               )}
             </Card>
 
-            <Card className="lg:col-span-5">
+            <Card >
               <CardHeader title="Turnout" action={<IconButton label="Turnout details" icon={<ArrowUpRight />} size="sm" />} />
               <StatNumber value="45" unit="/100%" delta={<DeltaChip value={4} />} />
               <p className="mt-1 text-sm text-ink-muted">180 of 400 eligible voters</p>
               <Gauge value={45} caption="Polls close at 13:00 UTC" ariaLabel="Turnout 45 percent" className="mx-auto mt-2 max-w-xs" />
             </Card>
 
-            <Card className="lg:col-span-8">
+            <Card >
               <CardHeader
                 title="Votes over time"
                 action={
@@ -177,7 +192,7 @@ export default function DesignSystemPage() {
               />
             </Card>
 
-            <Card className="lg:col-span-4">
+            <Card >
               <CardHeader title="Key exchange health" subtitle="BB84 runs today" action={<IconButton label="Open BB84 log" icon={<ArrowUpRight />} size="sm" />} />
               <RingScore
                 score={98}
@@ -190,17 +205,17 @@ export default function DesignSystemPage() {
               />
             </Card>
 
-            <Card className="lg:col-span-5">
+            <Card >
               <CardHeader title="Voting activity" subtitle="October 2026 · all sessions" action={<PillSelect label="Heatmap view" value="days" onChange={() => {}} options={[{ value: 'days', label: 'Heatmap' }]} />} />
               <Heatmap cells={DAYS} columnLabels={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']} ariaLabel="Votes per day in October 2026" />
             </Card>
 
-            <Card className="lg:col-span-7">
+            <Card >
               <CardHeader title="Sessions" action={<Button size="sm" variant="secondary" icon={<Download className="h-3.5 w-3.5" />}>Export</Button>} />
               <Table columns={COLUMNS} rows={SESSIONS} rowKey={(r) => r.id} caption="Voting sessions" onRowClick={(r) => toast({ title: r.title, description: `${r.id} · would open the session page`, tone: 'info' })} />
             </Card>
 
-            <Card className="lg:col-span-12" padded={false}>
+            <Card className="lg:col-span-2" padded={false}>
               <ul className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                 {SESSIONS.slice(0, 3).map((s) => (
                   <li key={s.id} className="flex items-center gap-3 p-4 sm:p-5">
@@ -222,7 +237,7 @@ export default function DesignSystemPage() {
         </Section>
 
         {/* ── Colours ───────────────────────────────────────────────────── */}
-        <Section title="Colour" description="Yellow is the primary accent. Orange is reserved for alerts, errors and BB84 aborts.">
+        <Section hidden={view !== 'colour'} title="Colour" description="Yellow is the primary accent. Orange is reserved for alerts, errors and BB84 aborts.">
           <Card>
             <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
               <Swatch name="Background" className="bg-bg" hex="#0A0A0A" />
@@ -240,7 +255,7 @@ export default function DesignSystemPage() {
         </Section>
 
         {/* ── Controls ──────────────────────────────────────────────────── */}
-        <Section title="Buttons & controls">
+        <Section hidden={view !== 'controls'} title="Buttons & controls">
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader title="Buttons" />
@@ -328,7 +343,7 @@ export default function DesignSystemPage() {
         </Section>
 
         {/* ── Feedback ──────────────────────────────────────────────────── */}
-        <Section title="Feedback & loading">
+        <Section hidden={view !== 'feedback'} title="Feedback & loading">
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader title="Modal & toasts" />
@@ -356,7 +371,7 @@ export default function DesignSystemPage() {
           </div>
         </Section>
 
-        <Section title="Empty card">
+        <Section hidden={view !== 'feedback'} title="Empty card">
           <Card striped className="grid place-items-center py-14 text-center">
             <p className="text-ink-muted">Striped cards are used for empty and placeholder states.</p>
           </Card>

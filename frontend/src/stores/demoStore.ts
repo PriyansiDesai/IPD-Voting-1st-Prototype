@@ -10,7 +10,9 @@ type DemoState = {
   eavesdrop: boolean;
   cryptoMode: CryptoMode;
   speed: DemoSpeed;
-  set: (patch: Partial<Pick<DemoState, 'eavesdrop' | 'cryptoMode' | 'speed'>>) => void;
+  /** Presenter panel unlocked for voters via ?demo=1 (always available to admins). */
+  presenter: boolean;
+  set: (patch: Partial<Pick<DemoState, 'eavesdrop' | 'cryptoMode' | 'speed' | 'presenter'>>) => void;
 };
 
 export const useDemoStore = create<DemoState>()(
@@ -19,12 +21,13 @@ export const useDemoStore = create<DemoState>()(
       eavesdrop: false,
       cryptoMode: 'bb84_fernet',
       speed: 'normal',
+      presenter: false,
       set: (patch) => set(patch),
     }),
     {
       name: 'quantumvote-demo-settings',
       storage: createJSONStorage(() => safeStorage),
-      partialize: ({ eavesdrop, cryptoMode, speed }) => ({ eavesdrop, cryptoMode, speed }),
+      partialize: ({ eavesdrop, cryptoMode, speed, presenter }) => ({ eavesdrop, cryptoMode, speed, presenter }),
     },
   ),
 );
