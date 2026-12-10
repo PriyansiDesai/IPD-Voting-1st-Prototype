@@ -1,0 +1,92 @@
+[
+  {
+    "option_id": "O001",
+    "option_label": "Yes",
+    "option_type": "yes_no"
+  },
+  {
+    "option_id": "O002",
+    "option_label": "No",
+    "option_type": "yes_no"
+  },
+  {
+    "option_id": "O003",
+    "option_label": "Abstain",
+    "option_type": "abstain"
+  },
+  {
+    "option_id": "O004",
+    "option_label": "Project Alpha",
+    "option_type": "project"
+  },
+  {
+    "option_id": "O005",
+    "option_label": "Project Beta",
+    "option_type": "project"
+  },
+  {
+    "option_id": "O006",
+    "option_label": "Project Gamma",
+    "option_type": "project"
+  },
+  {
+    "option_id": "O007",
+    "option_label": "Project Delta",
+    "option_type": "project"
+  },
+  {
+    "option_id": "O008",
+    "option_label": "Project Epsilon",
+    "option_type": "project"
+  },
+  {
+    "option_id": "O009",
+    "option_label": "Project Zeta",
+    "option_type": "project"
+  },
+  {
+    "option_id": "O010",
+    "option_label": "Provider North",
+    "option_type": "provider"
+  },
+  {
+    "option_id": "O011",
+    "option_label": "Provider Central",
+    "option_type": "provider"
+  },
+  {
+    "option_id": "O012",
+    "option_label": "Provider South",
+    "option_type": "provider"
+  },
+  {
+    "option_id": "O013",
+    "option_label": "Provider East",
+    "option_type": "provider"
+  },
+  {
+    "option_id": "O014",
+    "option_label": "Provider West",
+    "option_type": "provider"
+  },
+  {
+    "option_id": "O015",
+    "option_label": "Provider Global",
+    "option_type": "provider"
+  },
+  {
+    "option_id": "O016",
+    "option_label": "Policy Option A",
+    "option_type": "policy"
+  },
+  {
+    "option_id": "O017",
+    "option_label": "Policy Option B",
+    "option_type": "policy"
+  },
+  {
+    "option_id": "O018",
+    "option_label": "Policy Option C",
+    "option_type": "policy"
+  }
+]

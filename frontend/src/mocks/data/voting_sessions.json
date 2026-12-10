@@ -1,0 +1,74 @@
+[
+  {
+    "session_id": "SESS-001",
+    "title": "Board Representative Election",
+    "question": "Who should represent employees on the board?",
+    "session_type": "candidate_election",
+    "start_time": "2026-09-03T03:09:59Z",
+    "end_time": "2026-09-03T11:09:59Z",
+    "status": "COMPLETED"
+  },
+  {
+    "session_id": "SESS-002",
+    "title": "Project Alpha Approval",
+    "question": "Should the organisation approve Project Alpha?",
+    "session_type": "yes_no",
+    "start_time": "2026-09-13T03:09:59Z",
+    "end_time": "2026-09-13T11:09:59Z",
+    "status": "COMPLETED"
+  },
+  {
+    "session_id": "SESS-003",
+    "title": "Hybrid Work Policy",
+    "question": "Should the proposed hybrid work policy be adopted?",
+    "session_type": "yes_no",
+    "start_time": "2026-09-23T03:09:59Z",
+    "end_time": "2026-09-25T03:09:59Z",
+    "status": "COMPLETED"
+  },
+  {
+    "session_id": "SESS-004",
+    "title": "Department Head Election",
+    "question": "Who should be elected as Department Head?",
+    "session_type": "candidate_election",
+    "start_time": "2026-10-01T01:09:59Z",
+    "end_time": "2026-10-01T13:09:59Z",
+    "status": "ACTIVE"
+  },
+  {
+    "session_id": "SESS-005",
+    "title": "Research Grant Funding",
+    "question": "Which project should receive the research grant?",
+    "session_type": "single_choice",
+    "start_time": "2026-10-08T03:09:59Z",
+    "end_time": "2026-10-09T11:09:59Z",
+    "status": "UPCOMING"
+  },
+  {
+    "session_id": "SESS-006",
+    "title": "Benefits Provider Selection",
+    "question": "Which provider should the organisation select?",
+    "session_type": "single_choice",
+    "start_time": "2026-10-15T03:09:59Z",
+    "end_time": "2026-10-16T12:09:59Z",
+    "status": "UPCOMING"
+  },
+  {
+    "session_id": "SESS-007",
+    "title": "Remote Work Allowance Policy",
+    "question": "Should the remote work allowance be increased?",
+    "session_type": "yes_no",
+    "start_time": "2026-10-22T03:09:59Z",
+    "end_time": "2026-10-23T11:09:59Z",
+    "status": "UPCOMING"
+  },
+  {
+    "session_id": "SESS-008",
+    "title": "Corporate Sustainability Initiative Priority",
+    "question": "Which sustainability policy initiative should be funded for Q4?",
+    "session_type": "single_choice",
+    "start_time": "2026-10-29T03:09:59Z",
+    "end_time": "2026-10-30T11:09:59Z",
+    "status": "UPCOMING"
+  }
+]

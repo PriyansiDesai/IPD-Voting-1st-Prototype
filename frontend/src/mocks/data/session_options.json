@@ -1,0 +1,94 @@
+[
+  {
+    "session_id": "SESS-002",
+    "option_id": "O001"
+  },
+  {
+    "session_id": "SESS-002",
+    "option_id": "O002"
+  },
+  {
+    "session_id": "SESS-002",
+    "option_id": "O003"
+  },
+  {
+    "session_id": "SESS-003",
+    "option_id": "O001"
+  },
+  {
+    "session_id": "SESS-003",
+    "option_id": "O002"
+  },
+  {
+    "session_id": "SESS-005",
+    "option_id": "O004"
+  },
+  {
+    "session_id": "SESS-005",
+    "option_id": "O005"
+  },
+  {
+    "session_id": "SESS-005",
+    "option_id": "O006"
+  },
+  {
+    "session_id": "SESS-005",
+    "option_id": "O007"
+  },
+  {
+    "session_id": "SESS-005",
+    "option_id": "O008"
+  },
+  {
+    "session_id": "SESS-005",
+    "option_id": "O009"
+  },
+  {
+    "session_id": "SESS-006",
+    "option_id": "O010"
+  },
+  {
+    "session_id": "SESS-006",
+    "option_id": "O011"
+  },
+  {
+    "session_id": "SESS-006",
+    "option_id": "O012"
+  },
+  {
+    "session_id": "SESS-006",
+    "option_id": "O013"
+  },
+  {
+    "session_id": "SESS-006",
+    "option_id": "O014"
+  },
+  {
+    "session_id": "SESS-006",
+    "option_id": "O015"
+  },
+  {
+    "session_id": "SESS-007",
+    "option_id": "O001"
+  },
+  {
+    "session_id": "SESS-007",
+    "option_id": "O002"
+  },
+  {
+    "session_id": "SESS-007",
+    "option_id": "O003"
+  },
+  {
+    "session_id": "SESS-008",
+    "option_id": "O016"
+  },
+  {
+    "session_id": "SESS-008",
+    "option_id": "O017"
+  },
+  {
+    "session_id": "SESS-008",
+    "option_id": "O018"
+  }
+]

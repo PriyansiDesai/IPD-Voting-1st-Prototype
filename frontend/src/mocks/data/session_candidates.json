@@ -1,0 +1,122 @@
+[
+  {
+    "session_id": "SESS-001",
+    "candidate_id": "C001"
+  },
+  {
+    "session_id": "SESS-001",
+    "candidate_id": "C002"
+  },
+  {
+    "session_id": "SESS-001",
+    "candidate_id": "C003"
+  },
+  {
+    "session_id": "SESS-001",
+    "candidate_id": "C004"
+  },
+  {
+    "session_id": "SESS-001",
+    "candidate_id": "C005"
+  },
+  {
+    "session_id": "SESS-001",
+    "candidate_id": "C006"
+  },
+  {
+    "session_id": "SESS-001",
+    "candidate_id": "C007"
+  },
+  {
+    "session_id": "SESS-001",
+    "candidate_id": "C008"
+  },
+  {
+    "session_id": "SESS-001",
+    "candidate_id": "C009"
+  },
+  {
+    "session_id": "SESS-001",
+    "candidate_id": "C010"
+  },
+  {
+    "session_id": "SESS-001",
+    "candidate_id": "C011"
+  },
+  {
+    "session_id": "SESS-001",
+    "candidate_id": "C012"
+  },
+  {
+    "session_id": "SESS-001",
+    "candidate_id": "C013"
+  },
+  {
+    "session_id": "SESS-001",
+    "candidate_id": "C014"
+  },
+  {
+    "session_id": "SESS-001",
+    "candidate_id": "C015"
+  },
+  {
+    "session_id": "SESS-004",
+    "candidate_id": "C001"
+  },
+  {
+    "session_id": "SESS-004",
+    "candidate_id": "C002"
+  },
+  {
+    "session_id": "SESS-004",
+    "candidate_id": "C003"
+  },
+  {
+    "session_id": "SESS-004",
+    "candidate_id": "C004"
+  },
+  {
+    "session_id": "SESS-004",
+    "candidate_id": "C005"
+  },
+  {
+    "session_id": "SESS-004",
+    "candidate_id": "C006"
+  },
+  {
+    "session_id": "SESS-004",
+    "candidate_id": "C007"
+  },
+  {
+    "session_id": "SESS-004",
+    "candidate_id": "C008"
+  },
+  {
+    "session_id": "SESS-004",
+    "candidate_id": "C009"
+  },
+  {
+    "session_id": "SESS-004",
+    "candidate_id": "C010"
+  },
+  {
+    "session_id": "SESS-004",
+    "candidate_id": "C011"
+  },
+  {
+    "session_id": "SESS-004",
+    "candidate_id": "C012"
+  },
+  {
+    "session_id": "SESS-004",
+    "candidate_id": "C013"
+  },
+  {
+    "session_id": "SESS-004",
+    "candidate_id": "C014"
+  },
+  {
+    "session_id": "SESS-004",
+    "candidate_id": "C015"
+  }
+]

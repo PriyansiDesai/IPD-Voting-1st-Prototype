@@ -38,6 +38,7 @@ IPD-Voting-1st-Prototype/
 │   ├── admin_provisioning_repo.py
 │   ├── setup_db.py
 │   └── migrations/        #   SQL schema 001–006
+├── frontend/              # QuantumVote web UI prototype (React + Vite, mock data)
 ├── demos/                 # Demos & benchmark
 ├── simulation/            # Synthetic data generator
 ├── data/                  # Synthetic CSV dataset
@@ -161,4 +162,18 @@ uvicorn apps.api:app --reload                     # run the voting API
 uvicorn apps.provisioning_api:app                 # run the provisioning API
 python simulation/generate_synthetic_data.py      # regenerate data/
 pytest                                            # run all tests
+```
+
+---
+
+## Frontend (QuantumVote prototype)
+
+A frontend-only clickable prototype that runs on mock data generated from `data/*.csv`. No backend is required. The design and build phases are in [docs/FRONTEND_PLAN.md](docs/FRONTEND_PLAN.md).
+
+```bash
+cd frontend
+npm install
+npm run dev          # http://localhost:5173
+npm run data         # regenerate src/mocks/data/*.json after changing data/*.csv
+npm run build        # type-check + production build
 ```
