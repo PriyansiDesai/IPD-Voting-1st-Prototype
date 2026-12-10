@@ -72,13 +72,14 @@ export function PresenterPanel() {
       ) : (
         <button
           onClick={() => setOpen(true)}
+          aria-label={`Presenter controls${eavesdrop ? ' (eavesdropper on)' : ''}`}
           className={cn(
-            'inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-medium shadow-xl transition-colors',
-            eavesdrop ? 'border-alert/60 bg-alert-soft text-alert' : 'border-line bg-surface-2 text-ink hover:bg-surface-3',
+            'inline-flex items-center gap-2 rounded-full border p-3 text-sm font-medium shadow-xl transition-colors sm:px-4 sm:py-2.5',
+            eavesdrop ? 'border-alert/60 bg-alert text-white sm:bg-alert-soft sm:text-alert' : 'border-line bg-surface-2 text-ink hover:bg-surface-3',
           )}
         >
           <Presentation className="h-4 w-4" />
-          Presenter{eavesdrop ? ' · eavesdropper on' : ''}
+          <span className="hidden sm:inline">Presenter{eavesdrop ? ' · eavesdropper on' : ''}</span>
         </button>
       )}
     </div>

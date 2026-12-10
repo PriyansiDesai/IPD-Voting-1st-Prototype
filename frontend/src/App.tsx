@@ -11,6 +11,13 @@ import CastingPage from './pages/voter/CastingPage';
 import ReceiptPage from './pages/voter/ReceiptPage';
 import VerifyPage from './pages/voter/VerifyPage';
 import ResultsPage from './pages/voter/ResultsPage';
+import DashboardPage from './pages/admin/DashboardPage';
+import SessionsListPage from './pages/admin/SessionsListPage';
+import SessionDetailPage from './pages/admin/SessionDetailPage';
+import LedgerPage from './pages/admin/LedgerPage';
+import SecurityPage from './pages/admin/SecurityPage';
+import ProvisioningPage from './pages/admin/ProvisioningPage';
+import AuditLogPage from './pages/admin/AuditLogPage';
 import DesignSystemPage from './pages/dev/DesignSystemPage';
 import DataInspectorPage from './pages/dev/DataInspectorPage';
 
@@ -35,13 +42,13 @@ export default function App() {
 
       {/* Admin area (A4) */}
       <Route path="/admin" element={<AdminLayout />}>
-        <Route index element={<PlaceholderPage title="Dashboard" phase={4} />} />
-        <Route path="sessions" element={<PlaceholderPage title="Sessions" phase={4} />} />
-        <Route path="sessions/:sessionId" element={<PlaceholderPage title="Session detail" phase={4} />} />
-        <Route path="ledger" element={<PlaceholderPage title="Ledger" phase={4} />} />
-        <Route path="security" element={<PlaceholderPage title="Key exchange health" phase={4} />} />
-        <Route path="provisioning" element={<PlaceholderPage title="Provisioning" phase={4} />} />
-        <Route path="audit" element={<PlaceholderPage title="Audit log" phase={4} />} />
+        <Route index element={<DashboardPage />} />
+        <Route path="sessions" element={<SessionsListPage />} />
+        <Route path="sessions/:sessionId" element={<SessionDetailPage />} />
+        <Route path="ledger" element={<LedgerPage />} />
+        <Route path="security" element={<SecurityPage />} />
+        <Route path="provisioning" element={<ProvisioningPage />} />
+        <Route path="audit" element={<AuditLogPage />} />
       </Route>
 
       {/* Developer pages */}

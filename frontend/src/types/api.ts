@@ -153,6 +153,13 @@ export interface Bb84Stats {
   qber_threshold: number;
 }
 
+export interface Bb84Run {
+  ts: string;
+  session_id: string;
+  qber: number;
+  secure: boolean;
+}
+
 export interface AdminSessionSummary extends Session {
   eligible_voters: number;
   ballots: number;

@@ -72,7 +72,7 @@
 | **Repository** | Organised into `apps/`, `cli/`, `voting/` (+ `voting/core/`), `frontend/`, `tests/`, `docs/`, `data/`, `simulation/`, `demos/` ✅ |
 | **Backend** | Voting API, Provisioning API, engine, both crypto modes, PostgreSQL layer, migrations 001–006, three CLIs ✅ |
 | **Tests** | **212 passed, 47 skipped** (PostgreSQL tests need `TEST_DATABASE_URL`), 0 failed ✅ |
-| **Frontend** | Phase 0, A1, A2 and A3 done: theme, components and charts (`/dev/ui`), mock backend + service layer (`/dev/data`), and the full voter journey (login → setup → sessions → ballot → casting → receipt → verify → results). Admin area (A4) next 🟡 |
+| **Frontend** | Phase 0 and A1–A4 done: theme, components and charts (`/dev/ui`), mock backend + service layer (`/dev/data`), and the full voter journey (login → setup → sessions → ballot → casting → receipt → verify → results), plus the admin area (dashboard, sessions, session detail, ledger, key exchange, provisioning, audit log). Polish (A5) next 🟡 |
 | **Identity provider** | Not chosen or configured 🔲 |
 | **Hosting / CI** | None 🔲 |
 | **Biggest backend gaps** | G1 BB84 ballots can't be counted in PostgreSQL · G2 database ledger not hash-chained (section 18) |
@@ -636,13 +636,13 @@ Mock delay 300–800 ms. Same names as the real endpoints (section 11).
 
 | Route | Page | Its one job | Contents |
 |---|---|---|---|
-| `/admin` | Dashboard | See what needs attention | 4 KPIs · the live session (turnout + leader) · "needs action" list (e.g. sessions to certify) · links out |
-| `/admin/sessions` | Sessions | Find a session | Filterable table: status, ballots/eligible, certified |
-| `/admin/sessions/:id` | Session detail | Run one session | Header with lifecycle actions (close + reason, certify, legal hold) · tabs: Results · Turnout · Audit trail |
-| `/admin/ledger` | Ledger | Prove integrity | Session picker · chain status · block list · validate · tamper demo |
-| `/admin/security` | Key exchange | Watch BB84 health | Health ring · error-rate trend vs 11% limit · recent aborts |
-| `/admin/provisioning` | Provisioning | Onboard voters | Issue a code for a voter · issued / used / expired list |
-| `/admin/audit` | Audit log | Review admin actions | Filterable event list (no voter identities) |
+| `/admin` ✅ | Dashboard | See what needs attention | 4 KPIs · the live session (turnout + leader) · "needs action" list (e.g. sessions to certify) · links out |
+| `/admin/sessions` ✅ | Sessions | Find a session | Filterable table: status, ballots/eligible, certified |
+| `/admin/sessions/:id` ✅ | Session detail | Run one session | Header with lifecycle actions (close + reason, certify, legal hold) · tabs: Results · Turnout · Audit trail |
+| `/admin/ledger` ✅ | Ledger | Prove integrity | Session picker · chain status · block list · validate · tamper demo |
+| `/admin/security` ✅ | Key exchange | Watch BB84 health | Health ring · error-rate trend vs 11% limit · recent aborts |
+| `/admin/provisioning` ✅ | Provisioning | Onboard voters | Issue a code for a voter · issued / used / expired list |
+| `/admin/audit` ✅ | Audit log | Review admin actions | Filterable event list (no voter identities) |
 
 **14.8.3 Shared:** QuantumVote wordmark; an always-visible **"Prototype — simulated data"** pill ✅; voter top bar ✅; admin sidebar + mobile drawer ✅.
 
@@ -768,7 +768,7 @@ Three workstreams run in parallel: **FE** (frontend), **BE** (backend) and **OPS
 | **A1. Design system** ✅ | FE | Building blocks | `ui/` (Card, Button, Badge, DeltaChip, StatNumber, PillSelect, IconButton, Modal, Toast, Tabs, Table, Skeleton) + `charts/` (StripedBarChart, Gauge, RingScore, Heatmap, LineArea, Sparkline) on `/dev/ui` | All components render with sample data on desktop + mobile | 0 |
 | **A2. Mock layer** ✅ | FE | Data + behaviour | `types/api.ts`, `mocks/` (dataset, seed, pipeline, SHA-256 hash-chained ledger, persisted db, demo clock), `services/api.ts`, `stores/` (auth, demo settings), `hooks/useApi`, inspector at `/dev/data` | Services return seeded data; all backend error cases simulated (verified by a scripted check) | A1 |
 | **A3. Voter flow** ✅ | FE | Clickable voter journey | Login picker, Provision, Sessions, Ballot (3 types), Casting pipeline, Receipt, Verify, Results; page principles in §14.8 | A voter can vote in SESS-004 end to end, incl. eavesdropper abort + retry (verified by a scripted browser run) | A2 |
-| **A4. Admin flow** | FE | Clickable admin area, one page per job | Dashboard, Sessions, Session detail + actions, Ledger + tamper demo, Key exchange, Provisioning, Audit log (§14.8.2) | An admin can close and certify a session and see the results | A2 |
+| **A4. Admin flow** ✅ | FE | Clickable admin area, one page per job | Dashboard, Sessions, Session detail + actions, Ledger + tamper demo, Key exchange, Provisioning, Audit log (§14.8.2) | An admin can close and certify a session and see the results (verified by a scripted browser run) | A2 |
 | **A5. Polish** | FE | Presentation-ready | Presenter panel, About, empty/loading/error states, responsive + keyboard pass, Vitest + Playwright smoke | Demo run-through with no dead ends | A3, A4 |
 | **B1. Crypto mode decision** | BE | Close G1 | Implement the decision from section 21, Q1 | Every stored ballot is countable | — |
 | **B2. Ledger hashing** | BE | Close G2 | Migration 007, hash chain in `finalize_vote`, `verify_ledger()` | Tampering with a row is detected in tests | — |
@@ -798,9 +798,9 @@ B5 ──► C1 ─────────────────────�
 3. ~~**A3** voter flow~~ ✅
 4. Decide **Q1** (production crypto mode) → **B1**
 5. **B2** ledger hashing (can run in parallel with A3/A4)
-6. **A4** admin flow ← *next (frontend)*
+6. ~~**A4** admin flow~~ ✅
 7. **B3–B5** backend endpoints
-8. **A5** polish → **demo-ready prototype**
+8. **A5** polish → **demo-ready prototype** ← *next (frontend)*
 9. **C1–C3** identity, integration, CI/staging
 
 ---

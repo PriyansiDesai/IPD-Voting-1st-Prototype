@@ -10,6 +10,8 @@ import type {
   AdminOverview,
   AdminSessionSummary,
   AuditEvent,
+  Bb84Run,
+  Bb84Stats,
   CastVoteResult,
   CryptoMode,
   LedgerView,
@@ -473,6 +475,25 @@ export const admin = {
       const v = b.encrypted_vote;
       b.encrypted_vote = v.slice(0, 12) + (v[12] === 'A' ? 'B' : 'A') + v.slice(13);
     });
+  },
+
+  /** Key-exchange history (newest last) for the BB84 health page. */
+  async getBb84Runs(limit = 120): Promise<{ runs: Bb84Run[]; stats: Bb84Stats }> {
+    await latency();
+    requireAdmin();
+    const runs = getDb().bb84Runs;
+    const secure = runs.filter((r) => r.secure);
+    return {
+      runs: runs.slice(-limit),
+      stats: {
+        runs: runs.length,
+        secure_runs: secure.length,
+        aborted_runs: runs.length - secure.length,
+        secure_rate: runs.length ? secure.length / runs.length : 1,
+        avg_qber: secure.length ? secure.reduce((a, r) => a + r.qber, 0) / secure.length : 0,
+        qber_threshold: QBER_THRESHOLD,
+      },
+    };
   },
 
   /** GET /admin/audit-log */
