@@ -23,6 +23,7 @@ IPD-Voting-1st-Prototype/
 │   └── provisioning_api.py#   voter identity provisioning API
 ├── cli/                   # Command-line tools
 │   ├── admin_cli.py       #   issue voter provisioning tokens
+│   ├── key_management_cli.py # offline key ceremony (ML-DSA authority + ML-KEM session keys)
 │   └── tally_cli.py       #   offline ML-KEM tally (needs external private key)
 ├── voting/                # Core application package
 │   ├── core/              #   original "volume" modules (M1–M4)
@@ -105,6 +106,7 @@ Tallying (ML-KEM mode): cli/tally_cli.py + external private key ──► Voting
 | `apps/api.py` | Main voting REST API (`/sessions`, `/vote`, `/admin/sessions/...`). |
 | `apps/provisioning_api.py` | Links an OIDC identity to a voter using a provisioning token (`/provision`). |
 | `cli/admin_cli.py` | Issues a provisioning token for a voter. |
+| `cli/key_management_cli.py` | Offline key ceremony: `generate-authority` (ML-DSA signing keypair) and `create-session` (per-session ML-KEM keypair + signed public bundle + registry entry). Refuses to write keys inside the repo. |
 | `cli/tally_cli.py` | Offline, authorized tally for ML-KEM sessions, using an external private-key PEM. |
 | `demos/demo1.py` | Original M1 end-to-end console demo (vol1 → vol4). |
 | `demos/presentation_demo.py` | M3 → M4 → encryption console demo, including an eavesdropper scenario (in-memory). |
@@ -118,8 +120,7 @@ Synthetic CSVs: 400 voters, 15 candidates, 18 ballot options, 8 sessions (`candi
 
 ### `docs/`
 
-- `SYSTEM_DESIGN.md`: **start here.** The end-to-end design: actors, the whole stack, architecture, the election lifecycle, crypto, data, API, security, gaps and roadmap.
-- `FRONTEND_PLAN.md`: design and build phases for the QuantumVote frontend prototype.
+- `MASTER_PLAN.md`: **start here.** The single master plan: actors, the whole stack, architecture, the election lifecycle, crypto, data, API, security, the frontend design, known gaps and the unified roadmap.
 - `MLKEM_KEY_OPERATIONS.md`: key ceremony and tally runbook for ML-KEM mode.
 - `CRYPTOGRAPHY_MODES.md`: the two encryption modes compared, and FIPS 203 notes.
 - `DATABASE_ROLES.md`: least-privilege PostgreSQL roles.
@@ -160,6 +161,7 @@ python -m demos.benchmark_voting --votes 350      # benchmark
 python -m demos.api_presentation_demo             # web presentation demo (needs DATABASE_URL)
 python -m voting.setup_db                         # create schema + load data (needs DATABASE_URL)
 python -m cli.admin_cli V001                      # issue provisioning token (needs ADMIN_DATABASE_URL)
+python -m cli.key_management_cli --help           # offline key ceremony (run outside the repo's folder for outputs)
 python -m cli.tally_cli SESS-004 --private-key-file key.pem
 uvicorn apps.api:app --reload                     # run the voting API
 uvicorn apps.provisioning_api:app                 # run the provisioning API
@@ -171,7 +173,7 @@ pytest                                            # run all tests
 
 ## Frontend (QuantumVote prototype)
 
-A frontend-only clickable prototype that runs on mock data generated from `data/*.csv`. No backend is required. The design and build phases are in [docs/FRONTEND_PLAN.md](docs/FRONTEND_PLAN.md).
+A frontend-only clickable prototype that runs on mock data generated from `data/*.csv`. No backend is required. Its design and build phases are in [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) (Part III and section 19).
 
 ```bash
 cd frontend

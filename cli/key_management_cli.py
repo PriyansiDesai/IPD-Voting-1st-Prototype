@@ -1,5 +1,5 @@
 """
-key_management_cli.py
+cli/key_management_cli.py
 Offline prototype key-management CLI for M5 ML-KEM session keys.
 
 NON-PRODUCTION DISCLAIMER:
@@ -36,7 +36,8 @@ from voting.pqc_mlkem import (
 )
 
 
-REPO_ROOT = Path(__file__).resolve().parent
+# Repository root (this file lives in <repo>/cli/). Used to refuse writing keys inside the repo.
+REPO_ROOT = Path(__file__).resolve().parent.parent
 SESSION_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 MLDSA_PRIVATE_TYPES = (
     mldsa.MLDSA44PrivateKey,

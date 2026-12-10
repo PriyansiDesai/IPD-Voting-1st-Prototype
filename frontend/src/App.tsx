@@ -5,7 +5,7 @@ import LoginPage from './pages/LoginPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import NotFoundPage from './pages/NotFoundPage';
 
-// Route map — see docs/FRONTEND_PLAN.md §8.
+// Route map — see docs/MASTER_PLAN.md §14.8.
 // Pages are placeholders in Phase 0 and get built out in Phases 3–4.
 export default function App() {
   return (

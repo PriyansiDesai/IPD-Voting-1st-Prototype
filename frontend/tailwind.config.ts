@@ -1,6 +1,6 @@
 import type { Config } from 'tailwindcss';
 
-// QuantumVote design tokens — see docs/FRONTEND_PLAN.md §9.
+// QuantumVote design tokens — see docs/MASTER_PLAN.md §14.9.
 // Yellow is the primary accent; orange is reserved for alerts/errors/aborts.
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],

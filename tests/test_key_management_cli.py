@@ -12,7 +12,7 @@ from unittest.mock import patch
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519, mldsa
 
-import key_management_cli
+from cli import key_management_cli
 from voting.pqc_mlkem import (
     decrypt_ballot_mlkem,
     encrypt_ballot_mlkem,
@@ -352,7 +352,7 @@ class TestKeyManagementCLI(unittest.TestCase):
 
             stderr_buf = io.StringIO()
             with patch("getpass.getpass", side_effect=["pw", "pw"]), patch(
-                "key_management_cli.os.replace", side_effect=OSError("disk replace failure")
+                "cli.key_management_cli.os.replace", side_effect=OSError("disk replace failure")
             ), patch("sys.stderr", stderr_buf):
                 rc = key_management_cli.main(
                     [
