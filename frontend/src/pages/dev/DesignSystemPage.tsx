@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, BarChart3, CheckCircle2, Download, ShieldAlert, Vote } from 'lucide-react';
-import Logo from '../../components/brand/Logo';
+import { ArrowUpRight, BarChart3, CheckCircle2, Download, ShieldAlert, Vote } from 'lucide-react';
+import DevShell, { DevSection as Section } from './DevShell';
 import {
   Badge,
   Button,
@@ -84,16 +83,6 @@ const COLUMNS: Column<SessionRow>[] = [
 
 /* ── Page ──────────────────────────────────────────────────────────────────────────────── */
 
-function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
-  return (
-    <section className="mt-14 first:mt-0">
-      <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-      {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
-      <div className="mt-5">{children}</div>
-    </section>
-  );
-}
-
 function Swatch({ name, className, hex }: { name: string; className: string; hex: string }) {
   return (
     <div className="flex items-center gap-3">
@@ -115,25 +104,14 @@ export default function DesignSystemPage() {
   const [loading, setLoading] = useState(false);
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-line bg-bg/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
-          <Logo />
-          <Badge tone="outline" className="hidden sm:inline-flex">Design system</Badge>
-          <Link to="/login" className="ml-auto inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
-            <ArrowLeft className="h-4 w-4" /> Back to app
-          </Link>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <h1 className="text-4xl font-light tracking-tight">
+    <DevShell
+      title={
+        <>
           QuantumVote <span className="text-accent">components</span>
-        </h1>
-        <p className="mt-2 max-w-2xl text-ink-muted">
-          Every building block used by the voter and admin screens, shown with sample data. Phase A1 of the master plan.
-        </p>
-
+        </>
+      }
+      intro="Every building block used by the voter and admin screens, shown with sample data. Phase A1 of the master plan."
+    >
         {/* ── Dashboard preview ─────────────────────────────────────────── */}
         <Section title="Dashboard preview" description="How the pieces combine — modelled on the inspo screenshots.">
           <div className="grid gap-4 lg:grid-cols-12">
@@ -383,7 +361,6 @@ export default function DesignSystemPage() {
             <p className="text-ink-muted">Striped cards are used for empty and placeholder states.</p>
           </Card>
         </Section>
-      </main>
 
       <Modal
         open={modalOpen}
@@ -406,6 +383,6 @@ export default function DesignSystemPage() {
           </>
         }
       />
-    </div>
+    </DevShell>
   );
 }

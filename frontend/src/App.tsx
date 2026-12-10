@@ -5,6 +5,7 @@ import LoginPage from './pages/LoginPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import NotFoundPage from './pages/NotFoundPage';
 import DesignSystemPage from './pages/dev/DesignSystemPage';
+import DataInspectorPage from './pages/dev/DataInspectorPage';
 
 // Route map — see docs/MASTER_PLAN.md §14.8.
 // Pages are placeholders in Phase 0 and get built out in Phases 3–4.
@@ -36,6 +37,8 @@ export default function App() {
 
       {/* Component gallery (Phase A1) */}
       <Route path="/dev/ui" element={<DesignSystemPage />} />
+      {/* Mock backend inspector (Phase A2) */}
+      <Route path="/dev/data" element={<DataInspectorPage />} />
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

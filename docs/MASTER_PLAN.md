@@ -72,7 +72,7 @@
 | **Repository** | Organised into `apps/`, `cli/`, `voting/` (+ `voting/core/`), `frontend/`, `tests/`, `docs/`, `data/`, `simulation/`, `demos/` ✅ |
 | **Backend** | Voting API, Provisioning API, engine, both crypto modes, PostgreSQL layer, migrations 001–006, three CLIs ✅ |
 | **Tests** | **212 passed, 47 skipped** (PostgreSQL tests need `TEST_DATABASE_URL`), 0 failed ✅ |
-| **Frontend** | Phase 0 + A1 done: scaffold, QuantumVote theme, layouts, routing, login, mock data from CSV, design-system components and charts (`/dev/ui`) 🟡 |
+| **Frontend** | Phase 0, A1 and A2 done: scaffold, QuantumVote theme, layouts, routing, design-system components and charts (`/dev/ui`), mock backend + service layer with the backend's rules and errors (`/dev/data`) 🟡 |
 | **Identity provider** | Not chosen or configured 🔲 |
 | **Hosting / CI** | None 🔲 |
 | **Biggest backend gaps** | G1 BB84 ballots can't be counted in PostgreSQL · G2 database ledger not hash-chained (section 18) |
@@ -756,7 +756,7 @@ Three workstreams run in parallel: **FE** (frontend), **BE** (backend) and **OPS
 |---|---|---|---|---|---|
 | **0. Foundations** ✅ | All | Clean base | Repo reorg; tests green; key CLI moved; docs; FE scaffold + theme + layouts + mock data | Pushed (`main`) | — |
 | **A1. Design system** ✅ | FE | Building blocks | `ui/` (Card, Button, Badge, DeltaChip, StatNumber, PillSelect, IconButton, Modal, Toast, Tabs, Table, Skeleton) + `charts/` (StripedBarChart, Gauge, RingScore, Heatmap, LineArea, Sparkline) on `/dev/ui` | All components render with sample data on desktop + mobile | 0 |
-| **A2. Mock layer** | FE | Data + behaviour | `types/api.ts`, `mocks/seed.ts`, `mocks/pipeline.ts`, `services/api.ts`, stores, error cases | Services return seeded data; errors simulated | A1 |
+| **A2. Mock layer** ✅ | FE | Data + behaviour | `types/api.ts`, `mocks/` (dataset, seed, pipeline, SHA-256 hash-chained ledger, persisted db, demo clock), `services/api.ts`, `stores/` (auth, demo settings), `hooks/useApi`, inspector at `/dev/data` | Services return seeded data; all backend error cases simulated (verified by a scripted check) | A1 |
 | **A3. Voter flow** | FE | Clickable voter journey | Login picker, Provision, Sessions, Ballot (3 types), Casting pipeline, Receipt, Verify, Results | A voter can vote in SESS-004 end to end, incl. eavesdropper abort + retry | A2 |
 | **A4. Admin flow** | FE | Clickable admin area | Dashboard, Session detail + actions, Ledger + tamper demo, Provisioning | An admin can close and certify a session and see the results | A2 |
 | **A5. Polish** | FE | Presentation-ready | Presenter panel, About, empty/loading/error states, responsive + keyboard pass, Vitest + Playwright smoke | Demo run-through with no dead ends | A3, A4 |
@@ -784,8 +784,8 @@ B5 ──► C1 ─────────────────────�
 
 ### 19.3 Next steps, in order
 1. ~~**A1** design-system components (frontend)~~ ✅ (see `/dev/ui`)
-2. **A2** mock layer and services ← *next*
-3. **A3** voter flow
+2. ~~**A2** mock layer and services~~ ✅ (see `/dev/data`)
+3. **A3** voter flow ← *next*
 4. Decide **Q1** (production crypto mode) → **B1**
 5. **B2** ledger hashing (can run in parallel with A3/A4)
 6. **A4** admin flow
