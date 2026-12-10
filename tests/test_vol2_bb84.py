@@ -21,7 +21,7 @@ Covers:
 import math
 import unittest
 from unittest.mock import patch
-from vol2_bb84 import (
+from voting.core.vol2_bb84 import (
     generate_bb84_key,
     get_secure_key,
     run_secure_bb84,
@@ -86,7 +86,7 @@ class TestVol2BB84Legacy(unittest.TestCase):
 class TestVol2BB84FiniteKeyBound(unittest.TestCase):
     def test_finite_key_error_accounting(self):
         """Verify explicit reporting of eps_sec, eps_c, and eps_total."""
-        from vol2_bb84 import compute_finite_key_bound
+        from voting.core.vol2_bb84 import compute_finite_key_bound
         res = compute_finite_key_bound(
             n=2000, m=1000, sample_error_count=10, reconciliation_disclosed_bits=50,
             eps_pe=0.01, eps_pa=0.02, eps_s=0.03, eps_c=0.04, eps_pa2=0.05, eps_s2=0.06
@@ -186,7 +186,7 @@ class TestVol2BB84Protocol(unittest.TestCase):
         self.assertTrue(res["reconciliation_success"])
         self.assertGreaterEqual(res["finite_key_bound"]["ell"], 256)
 
-    @patch('vol2_bb84.TARGET_SIFTED_BITS', 3200)
+    @patch('voting.core.vol2_bb84.TARGET_SIFTED_BITS', 3200)
     def test_low_noise_reconciliation_succeeds_but_finite_key_bound_aborts(self):
         """1.5% noise is fully corrected by 3-pass Cascade with revisits."""
         res = run_secure_bb84(
@@ -263,7 +263,7 @@ class TestVol2BB84Protocol(unittest.TestCase):
     def test_reconciliation_revisit_exchange(self):
         """Reconciliation revisit logic successfully catches and resolves an error, sending revisit_parity."""
         from voting.classical_channel import AuthenticatedChannelEndpoint
-        import vol2_bb84
+        import voting.core.vol2_bb84 as vol2_bb84
         original_send = AuthenticatedChannelEndpoint.send_frame
 
         revisit_sent = False
@@ -289,7 +289,7 @@ class TestVol2BB84Protocol(unittest.TestCase):
         """Mathematical worst-case frame budget remains within the 4,700 limit."""
         import math
         from voting.classical_channel import MAX_FRAMES
-        from vol2_bb84 import (
+        from voting.core.vol2_bb84 import (
             TARGET_SIFTED_BITS,
             MAX_ROUNDS_LIMIT,
             REC_NUM_PASSES,
@@ -378,7 +378,7 @@ class TestVol2BB84Protocol(unittest.TestCase):
 
     def test_sifted_array_capping_and_alignment(self):
         """Arrays are capped to TARGET_SIFTED_BITS and perfectly retain their positional alignment."""
-        from vol2_bb84 import TARGET_SIFTED_BITS, align_and_cap_sifted_arrays
+        from voting.core.vol2_bb84 import TARGET_SIFTED_BITS, align_and_cap_sifted_arrays
 
         # Test helper function behavior directly with position-distinct arrays
         a = list(range(4000))
@@ -573,9 +573,9 @@ class TestVol2BB84Protocol(unittest.TestCase):
     def test_mismatched_reconciled_keys_fail_at_confirmation(self):
         """Proves run_secure_bb84 does not abort at reconciliation if tags collide on mismatched keys,
         but instead correctly fails at final key confirmation."""
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
         from unittest.mock import patch
-        import vol2_bb84
+        import voting.core.vol2_bb84 as vol2_bb84
 
         original_reconcile = vol2_bb84.reconcile_keys
 
@@ -585,7 +585,7 @@ class TestVol2BB84Protocol(unittest.TestCase):
                 b_rec[0] = 1 - b_rec[0]
             return a_rec, b_rec, disclosed, True
 
-        with patch("vol2_bb84.reconcile_keys", new=mock_reconcile):
+        with patch("voting.core.vol2_bb84.reconcile_keys", new=mock_reconcile):
             res = run_secure_bb84(min_key_length=256, seed=42)
 
             self.assertFalse(res["secure"])
@@ -724,8 +724,8 @@ class TestM2BB84AbortIntegration(unittest.TestCase):
     def test_m3_m4_encryption_handoff_success(self):
         """Proves the real M3->M4->encryption handoff works end-to-end."""
         from voting.ballot_encoding import encode_choice
-        from vol2_bb84 import run_secure_bb84
-        from vol3_pqc import encrypt_vote, decrypt_vote
+        from voting.core.vol2_bb84 import run_secure_bb84
+        from voting.core.vol3_pqc import encrypt_vote, decrypt_vote
 
         encoded_result = encode_choice(["C001", "C002"], "C001")
         encoded_bits = encoded_result["encoded_bits"]
@@ -746,7 +746,7 @@ class TestM2BB84AbortIntegration(unittest.TestCase):
     @patch('voting.voting_engine.encrypt_vote')
     def test_m3_m4_encryption_handoff_failure(self, mock_encrypt):
         """Verifies an eavesdrop failure prevents encryption and leaves state unchanged."""
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
 
         # Wrap real BB84 to force eavesdrop and deterministic seed
         def failing_bb84(*args, **kwargs):
@@ -1215,7 +1215,7 @@ class TestVol2BB84ReconciliationAuthentication(unittest.TestCase):
 
     def test_reconciliation_partial_endpoints_rejected(self):
         """Reconcile keys rejects a configuration where only one endpoint is supplied."""
-        from vol2_bb84 import reconcile_keys
+        from voting.core.vol2_bb84 import reconcile_keys
         with self.assertRaisesRegex(ValueError, "Both sim_alice and sim_bob must be provided together, or both omitted."):
             reconcile_keys(
                 alice_bits=[0, 1],
@@ -1233,7 +1233,7 @@ class TestVol2BB84ReconciliationAuthentication(unittest.TestCase):
 
     def test_reconciliation_falsey_endpoints_use_authenticated_transport(self):
         """A falsey endpoint object is not silently treated as local mode; it still uses authenticated transport."""
-        from vol2_bb84 import reconcile_keys
+        from voting.core.vol2_bb84 import reconcile_keys
 
         class FalseyEndpoint:
             def __bool__(self):
@@ -1256,7 +1256,7 @@ class TestVol2BB84ReconciliationAuthentication(unittest.TestCase):
 
     def test_reconciliation_relies_on_tags_not_raw_lists(self):
         """Verifies reconciliation result is determined by exchanged tags, not direct raw-list equality."""
-        from vol2_bb84 import reconcile_keys
+        from voting.core.vol2_bb84 import reconcile_keys
         from voting.classical_channel import SynchronizedFrameAllocator, AuthenticatedChannelEndpoint
         import os
         from unittest.mock import patch
@@ -1271,7 +1271,7 @@ class TestVol2BB84ReconciliationAuthentication(unittest.TestCase):
         alice_bits = [1, 1, 1, 1]
         bob_bits   = [0, 0, 0, 0]
 
-        with patch("vol2_bb84.hashlib.sha256") as mock_sha256:
+        with patch("voting.core.vol2_bb84.hashlib.sha256") as mock_sha256:
             # Force tags to match even though bits don't
             mock_sha256.return_value.digest.return_value = b"fake_collision_tag_with_long_length"
 
@@ -1285,7 +1285,7 @@ class TestVol2BB84ReconciliationAuthentication(unittest.TestCase):
 class TestVol2BB84SeedExchangeAuthentication(unittest.TestCase):
     def test_seed_exchange_valid(self):
         """A valid Toeplitz seed exchange succeeds and both sides use the identical seed."""
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
         from voting.classical_channel import AuthenticatedChannelEndpoint
 
         captured_seed = {}
@@ -1314,7 +1314,7 @@ class TestVol2BB84SeedExchangeAuthentication(unittest.TestCase):
     def test_seed_exchange_tampering_aborts(self):
         """Tampering with the Toeplitz seed during exchange causes an immediate abort."""
         from voting.classical_channel import AuthenticatedChannelEndpoint
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
         original_receive = AuthenticatedChannelEndpoint.receive_frame
 
         def mock_receive(self_obj, frame, expected_msg_type):
@@ -1334,7 +1334,7 @@ class TestVol2BB84SeedExchangeAuthentication(unittest.TestCase):
     def test_seed_exchange_replay_aborts(self):
         """Replaying a Toeplitz seed frame causes an immediate abort."""
         from voting.classical_channel import AuthenticatedChannelEndpoint
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
         original_receive = AuthenticatedChannelEndpoint.receive_frame
 
         def mock_receive(self_obj, frame, expected_msg_type):
@@ -1353,7 +1353,7 @@ class TestVol2BB84SeedExchangeAuthentication(unittest.TestCase):
     def test_seed_exchange_frame_exhaustion_aborts(self):
         """Frame budget exhaustion during Toeplitz seed exchange fails securely."""
         from voting.classical_channel import AuthenticatedChannelEndpoint, FrameExhaustionError
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
         original_send = AuthenticatedChannelEndpoint.send_frame
 
         def mock_send(self_obj, msg_type, payload):
@@ -1371,7 +1371,7 @@ class TestVol2BB84SeedExchangeAuthentication(unittest.TestCase):
     def test_seed_ack_tampering_aborts(self):
         """Tampering with the Toeplitz seed acknowledgment message type or status causes an abort."""
         from voting.classical_channel import AuthenticatedChannelEndpoint
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
 
         # Test tampering with msg_type
         original_send = AuthenticatedChannelEndpoint.send_frame
@@ -1406,7 +1406,7 @@ class TestVol2BB84SeedExchangeAuthentication(unittest.TestCase):
 class TestVol2BB84KeyConfirmationAuthentication(unittest.TestCase):
     def test_key_confirmation_success(self):
         """A valid run computes a 256-bit application key securely."""
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
         res = run_secure_bb84(min_key_length=256, channel_error_rate=0.0, seed=42)
         self.assertTrue(res["secure"])
         self.assertFalse(res["aborted"])
@@ -1415,8 +1415,8 @@ class TestVol2BB84KeyConfirmationAuthentication(unittest.TestCase):
 
     def test_key_confirmation_mismatched_keys(self):
         """Mismatched intermediate keys trigger 'mismatch' ack and safe abort."""
-        import vol2_bb84
-        from vol2_bb84 import run_secure_bb84
+        import voting.core.vol2_bb84 as vol2_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
 
         original_hash = vol2_bb84.toeplitz_hash
         call_count = 0
@@ -1430,7 +1430,7 @@ class TestVol2BB84KeyConfirmationAuthentication(unittest.TestCase):
                 res[0] ^= 1 # flip a bit to make Bob's intermediate key different
             return res
 
-        with patch('vol2_bb84.toeplitz_hash', new=mock_hash):
+        with patch('voting.core.vol2_bb84.toeplitz_hash', new=mock_hash):
             res = run_secure_bb84(min_key_length=256, channel_error_rate=0.0, seed=42)
             self.assertFalse(res["secure"])
             self.assertTrue(res["aborted"])
@@ -1440,7 +1440,7 @@ class TestVol2BB84KeyConfirmationAuthentication(unittest.TestCase):
     def test_key_confirmation_invalid_ack(self):
         """Invalid ack payload triggers authentication_failed abort."""
         from voting.classical_channel import AuthenticatedChannelEndpoint
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
 
         original_send = AuthenticatedChannelEndpoint.send_frame
         def mock_send(self_obj, msg_type, payload):
@@ -1458,7 +1458,7 @@ class TestVol2BB84KeyConfirmationAuthentication(unittest.TestCase):
     def test_key_confirmation_replay_only(self):
         """Replayed confirmation frame triggers authentication abort."""
         from voting.classical_channel import AuthenticatedChannelEndpoint
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
 
         original_receive = AuthenticatedChannelEndpoint.receive_frame
         def mock_receive(self_obj, frame, expected_msg_type):
@@ -1477,7 +1477,7 @@ class TestVol2BB84KeyConfirmationAuthentication(unittest.TestCase):
     def test_key_confirmation_frame_exhaustion(self):
         """Frame exhaustion during confirmation fails safely."""
         from voting.classical_channel import AuthenticatedChannelEndpoint, FrameExhaustionError
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
 
         original_send = AuthenticatedChannelEndpoint.send_frame
         def mock_send(self_obj, msg_type, payload):
@@ -1494,7 +1494,7 @@ class TestVol2BB84KeyConfirmationAuthentication(unittest.TestCase):
 
     def test_insufficient_ell_max(self):
         """Abort if ell_max is below required first-output length."""
-        from vol2_bb84 import run_secure_bb84, compute_finite_key_bound
+        from voting.core.vol2_bb84 import run_secure_bb84, compute_finite_key_bound
 
         # We need to simulate a case where ell_max < first_pa_output_length
         original_compute = compute_finite_key_bound
@@ -1503,7 +1503,7 @@ class TestVol2BB84KeyConfirmationAuthentication(unittest.TestCase):
             res["ell"] = 280 # Force a low bound
             return res
 
-        with patch('vol2_bb84.compute_finite_key_bound', new=mock_compute):
+        with patch('voting.core.vol2_bb84.compute_finite_key_bound', new=mock_compute):
             res = run_secure_bb84(min_key_length=256, channel_error_rate=0.0, seed=42)
             self.assertFalse(res["secure"])
             self.assertTrue(res["aborted"])
@@ -1533,7 +1533,7 @@ if __name__ == "__main__":
 class TestVol2BB84AuthenticationBound(unittest.TestCase):
     def test_authentication_bound_calculation(self):
         """Verifies the derivation logic and calculation of eps_auth in run_secure_bb84."""
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
         from voting.classical_channel import MAX_FRAMES, MAX_SERIALIZED_FRAME_BYTES
         import math
 
@@ -1549,7 +1549,7 @@ class TestVol2BB84AuthenticationBound(unittest.TestCase):
 
     def test_early_returns_report_eps_auth(self):
         """Representative early-return paths must all report the calculated eps_auth."""
-        from vol2_bb84 import run_secure_bb84, MAX_ROUNDS_LIMIT
+        from voting.core.vol2_bb84 import run_secure_bb84, MAX_ROUNDS_LIMIT
         from voting.classical_channel import MAX_FRAMES, MAX_SERIALIZED_FRAME_BYTES
         import math
 
@@ -1573,7 +1573,7 @@ class TestVol2BB84AuthenticationBound(unittest.TestCase):
 
     def test_invalid_eps_auth_rejected(self):
         """compute_finite_key_bound rejects invalid eps_auth values."""
-        from vol2_bb84 import compute_finite_key_bound
+        from voting.core.vol2_bb84 import compute_finite_key_bound
 
         invalid_values = [-1.0, 1.0, 1.5, float('inf'), float('nan')]
         for val in invalid_values:
@@ -1590,7 +1590,7 @@ class TestVol2BB84AuthenticationBound(unittest.TestCase):
 
     def test_early_abort_reports_eps_auth(self):
         """An authenticated abort (e.g., at QBER check) must report the same eps_auth bound, not zero."""
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
         from voting.classical_channel import MAX_FRAMES, MAX_SERIALIZED_FRAME_BYTES
         import math
 
@@ -1609,7 +1609,7 @@ class TestVol2BB84AuthenticationBound(unittest.TestCase):
 
     def test_total_error_composition_finite_key_bound(self):
         """Verifies that compute_finite_key_bound correctly composes eps_auth into eps_total."""
-        from vol2_bb84 import compute_finite_key_bound
+        from voting.core.vol2_bb84 import compute_finite_key_bound
 
         res = compute_finite_key_bound(
             n=1000,
@@ -1677,7 +1677,7 @@ class TestVol2BB84FrameSizeLimit(unittest.TestCase):
 class TestVol2BB84AuthKeyInjection(unittest.TestCase):
     def test_undersized_injected_key_rejected(self):
         """Providing an auth_key that is too short fails closed gracefully."""
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
         import os
 
         # Valid length is 16 + MAX_FRAMES * 16 (which is 16 + 4700*16 = 75216)
@@ -1692,7 +1692,7 @@ class TestVol2BB84AuthKeyInjection(unittest.TestCase):
 
     def test_valid_injected_key_accepted(self):
         """Providing a correctly sized auth_key allows the protocol to succeed."""
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
         from voting.classical_channel import MAX_FRAMES
         import os
 
@@ -1710,7 +1710,7 @@ class TestVol2BB84AuthKeyInjection(unittest.TestCase):
 
     def test_invalid_type_injected_key_rejected(self):
         """Providing an auth_key of the wrong type fails closed gracefully."""
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
 
         for invalid_key in [42, "this is a string"]:
             res = run_secure_bb84(min_key_length=256, seed=42, auth_key=invalid_key)
@@ -1723,14 +1723,14 @@ class TestVol2BB84AuthKeyInjection(unittest.TestCase):
 
     def test_pauli_channel_zero_noise(self):
         """Zero channel noise must produce zero QBER."""
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
         res = run_secure_bb84(channel_error_rate=0.0, seed=123)
         self.assertEqual(res["qber"], 0.0)
         self.assertTrue(res["secure"])
 
     def test_pauli_channel_nonzero_noise(self):
         """Nonzero channel noise must affect measurements and produce a nonzero QBER."""
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
         res = run_secure_bb84(channel_error_rate=0.015, seed=123)
         self.assertGreater(res["qber"], 0.0)
         self.assertLess(res["qber"], 0.11) # Should still pass finite-key checks if low enough
@@ -1738,7 +1738,7 @@ class TestVol2BB84AuthKeyInjection(unittest.TestCase):
 
     def test_eavesdropping_triggers_abort_with_channel_noise(self):
         """Eavesdropping must still trigger the expected abort behavior even if channel noise is present."""
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
         res = run_secure_bb84(channel_error_rate=0.01, eavesdrop=True, seed=123)
         self.assertTrue(res["aborted"])
         self.assertFalse(res["secure"])
@@ -1746,7 +1746,7 @@ class TestVol2BB84AuthKeyInjection(unittest.TestCase):
 
     def test_channel_error_rate_boundaries(self):
         """Test that channel_error_rate validates the 1.5 multiplier limit."""
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
 
         # Valid boundary (0.666 * 1.5 = 0.999 <= 1.0)
         res_valid = run_secure_bb84(channel_error_rate=0.666, seed=123, max_rounds=1)
@@ -1766,23 +1766,23 @@ class TestVol2BB84AuthKeyInjection(unittest.TestCase):
         self.assertEqual(res_invalid_low["reason"], "invalid_channel_error_rate")
         self.assertIsNone(res_invalid_low["final_key"])
 
-    @patch('vol2_bb84.QuantumCircuit.y')
+    @patch('voting.core.vol2_bb84.QuantumCircuit.y')
     def test_pauli_noise_invoked_normal_run(self, mock_y):
         """Verify that Pauli noise operations are invoked in a normal run."""
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
         run_secure_bb84(channel_error_rate=0.5, seed=123, max_rounds=1)
         self.assertGreater(mock_y.call_count, 0)
 
-    @patch('vol2_bb84.QuantumCircuit.y')
+    @patch('voting.core.vol2_bb84.QuantumCircuit.y')
     def test_pauli_noise_invoked_eavesdrop_run(self, mock_y):
         """Verify that Pauli noise operations are invoked in an eavesdrop run."""
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
         run_secure_bb84(channel_error_rate=0.5, eavesdrop=True, seed=123, max_rounds=1)
         self.assertGreater(mock_y.call_count, 0)
 
     def test_channel_error_rate_invalid_types(self):
         """Test that channel_error_rate rejects invalid types without raising exceptions."""
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
 
         for invalid_val in ["0.1", None, True, False]:
             res = run_secure_bb84(channel_error_rate=invalid_val, seed=123, max_rounds=1)
@@ -1793,7 +1793,7 @@ class TestVol2BB84AuthKeyInjection(unittest.TestCase):
 
     def test_channel_error_rate_exact_upper_boundary(self):
         """Test that channel_error_rate exact valid upper boundary (2/3) is accepted."""
-        from vol2_bb84 import run_secure_bb84
+        from voting.core.vol2_bb84 import run_secure_bb84
 
         # Exact upper boundary 2.0 / 3.0
         res = run_secure_bb84(channel_error_rate=2.0 / 3.0, seed=123, max_rounds=1)

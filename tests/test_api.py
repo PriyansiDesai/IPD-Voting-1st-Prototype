@@ -39,7 +39,7 @@ if HAS_POSTGRES:
         raise ValueError("TEST_DATABASE_URL database name must be exactly 'test_ipd_voting'.")
 
     os.environ["DATABASE_URL"] = test_db_url
-    from api import app, get_current_principal, Principal, engine
+    from apps.api import app, get_current_principal, Principal, engine
     from voting.postgres_db import PostgresVotingRepository
 else:
     app = None
@@ -189,10 +189,10 @@ class TestVotingAPI(unittest.TestCase):
             self.repo.pool.putconn(conn)
 
         def override_principal():
-            from api import Principal
+            from apps.api import Principal
             return Principal(issuer="priv-issuer", subject="priv-sub")
 
-        from api import get_current_principal
+        from apps.api import get_current_principal
         app.dependency_overrides[get_current_principal] = override_principal
 
         ik = str(uuid.uuid4())
@@ -554,7 +554,7 @@ class TestVotingAPI(unittest.TestCase):
             return Principal(issuer="test-issuer", subject="test-subject")
         app.dependency_overrides[get_current_principal] = override_principal
 
-        import api
+        import apps.api as api
         original_engine = api.engine
 
         try:
@@ -658,9 +658,9 @@ class TestVotingAPI(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "success")
 
-    @patch('api.OIDC_ISSUER', 'test-issuer')
-    @patch('api.OIDC_AUDIENCE', 'test-audience')
-    @patch('api.jwks_client')
+    @patch('apps.api.OIDC_ISSUER', 'test-issuer')
+    @patch('apps.api.OIDC_AUDIENCE', 'test-audience')
+    @patch('apps.api.jwks_client')
     def test_real_jwt_admin_authorized(self, mock_jwks_client):
         # Setup mock jwks client to return our public key
         mock_key = MagicMock()
@@ -686,9 +686,9 @@ class TestVotingAPI(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "success")
 
-    @patch('api.OIDC_ISSUER', 'test-issuer')
-    @patch('api.OIDC_AUDIENCE', 'test-audience')
-    @patch('api.jwks_client')
+    @patch('apps.api.OIDC_ISSUER', 'test-issuer')
+    @patch('apps.api.OIDC_AUDIENCE', 'test-audience')
+    @patch('apps.api.jwks_client')
     def test_real_jwt_admin_forbidden_for_user(self, mock_jwks_client):
         # Setup mock jwks client
         mock_key = MagicMock()
@@ -796,7 +796,7 @@ class TestVotingAPI(unittest.TestCase):
 class TestAdminCheckAuth(unittest.TestCase):
     @patch.dict(os.environ, {"DEV_ADMIN_CHECK_ENABLED": "1"})
     def test_admin_check_auth(self):
-        from api import app, get_current_principal, Principal
+        from apps.api import app, get_current_principal, Principal
         # pyrefly: ignore [missing-import]
         from fastapi.testclient import TestClient
         client = TestClient(app)
@@ -809,7 +809,7 @@ class TestAdminCheckAuth(unittest.TestCase):
 
     @patch.dict(os.environ, {"DEV_ADMIN_CHECK_ENABLED": "1"})
     def test_admin_check_auth_forbidden_for_user(self):
-        from api import app, get_current_principal, Principal
+        from apps.api import app, get_current_principal, Principal
         # pyrefly: ignore [missing-import]
         from fastapi.testclient import TestClient
         client = TestClient(app)
@@ -821,7 +821,7 @@ class TestAdminCheckAuth(unittest.TestCase):
 
     @patch.dict(os.environ, {"DEV_ADMIN_CHECK_ENABLED": "1"})
     def test_admin_check_auth_missing_authentication(self):
-        from api import app, get_current_principal, Principal
+        from apps.api import app, get_current_principal, Principal
         # pyrefly: ignore [missing-import]
         from fastapi.testclient import TestClient
         client = TestClient(app)
@@ -831,7 +831,7 @@ class TestAdminCheckAuth(unittest.TestCase):
         self.assertEqual(response.status_code, 401)
 
     def test_admin_check_auth_disabled_flag(self):
-        from api import app, get_current_principal, Principal
+        from apps.api import app, get_current_principal, Principal
         # pyrefly: ignore [missing-import]
         from fastapi.testclient import TestClient
         client = TestClient(app)
@@ -852,7 +852,7 @@ class TestAdminCheckAuth(unittest.TestCase):
 
 class TestDefaultEngineAuthProvider(unittest.TestCase):
     def setUp(self):
-        import api
+        import apps.api as api
         from unittest.mock import patch, MagicMock
         
         self.original_engine = getattr(api, 'engine', None)
@@ -882,7 +882,7 @@ class TestDefaultEngineAuthProvider(unittest.TestCase):
         api.engine.repo.finalize_vote.return_value = {"tx_id": "mock_tx"}
 
     def tearDown(self):
-        import api
+        import apps.api as api
         import os
         api.engine = self.original_engine
         api.app.dependency_overrides = self.original_overrides
@@ -891,10 +891,10 @@ class TestDefaultEngineAuthProvider(unittest.TestCase):
         else:
             os.environ["DATABASE_URL"] = self.original_db_url
 
-    @patch('api.VotingEngine')
+    @patch('apps.api.VotingEngine')
     def test_m4_default_api_startup_wiring(self, mock_voting_engine):
         """Verify the engine actually created by api.py at startup uses the provider."""
-        import api
+        import apps.api as api
         
         # Call the default engine builder
         engine = api.create_default_engine()
@@ -909,7 +909,7 @@ class TestDefaultEngineAuthProvider(unittest.TestCase):
     @patch('voting.voting_engine.run_secure_bb84')
     def test_m4_default_api_provider_fresh_keys(self, mock_bb84, mock_encrypt):
         """Prove the API request logic uses the provider and gives fresh keys (isolated from startup)."""
-        import api
+        import apps.api as api
         # pyrefly: ignore [missing-import]
         from fastapi.testclient import TestClient
         import uuid
@@ -919,7 +919,7 @@ class TestDefaultEngineAuthProvider(unittest.TestCase):
         client = TestClient(api.app)
         
         def mock_get_current_principal():
-            from api import Principal
+            from apps.api import Principal
             return Principal(issuer='test-issuer', subject='V1')
             
         api.app.dependency_overrides[api.get_current_principal] = mock_get_current_principal
@@ -948,7 +948,7 @@ class TestDefaultEngineAuthProvider(unittest.TestCase):
 
     def test_m4_default_api_provider_failure_prevents_ballot(self):
         """Prove provider failure during request prevents ballot creation (isolated from startup)."""
-        import api
+        import apps.api as api
         # pyrefly: ignore [missing-import]
         from fastapi.testclient import TestClient
         import uuid
@@ -961,7 +961,7 @@ class TestDefaultEngineAuthProvider(unittest.TestCase):
         client = TestClient(api.app)
         
         def mock_get_current_principal():
-            from api import Principal
+            from apps.api import Principal
             return Principal(issuer='test-issuer', subject='V1')
             
         api.app.dependency_overrides[api.get_current_principal] = mock_get_current_principal

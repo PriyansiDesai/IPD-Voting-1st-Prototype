@@ -180,7 +180,7 @@ def get_config():
     
     os.environ["DATABASE_URL"] = db_url
 
-    import api
+    import apps.api as api
     repo = api.engine.repo
 
     try:
@@ -241,11 +241,11 @@ def run_scenario(req: RunRequest):
 
     # pyrefly: ignore [missing-import]
     from fastapi.testclient import TestClient
-    import api
-    from api import app, get_current_principal, Principal
+    import apps.api as api
+    from apps.api import app, get_current_principal, Principal
     from voting.ballot_encoding import encode_choice
-    from vol2_bb84 import run_secure_bb84
-    from vol3_pqc import encrypt_vote
+    from voting.core.vol2_bb84 import run_secure_bb84
+    from voting.core.vol3_pqc import encrypt_vote
     
     repo = api.engine.repo
     original_encode_choice = encode_choice
@@ -609,4 +609,4 @@ if __name__ == '__main__':
     print("  API Vote-Route Demo — Browser GUI Presentation Runner")
     print("=========================================================")
     print("Launching UI Presentation Demo on http://127.0.0.1:8000 ...")
-    uvicorn.run("api_presentation_demo:demo_app", host="127.0.0.1", port=8000, reload=False)
+    uvicorn.run("demos.api_presentation_demo:demo_app", host="127.0.0.1", port=8000, reload=False)

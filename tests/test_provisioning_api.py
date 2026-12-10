@@ -10,15 +10,15 @@ os.environ["OIDC_AUDIENCE"] = "test-audience"
 os.environ["OIDC_JWKS_URL"] = "https://auth.example.com/.well-known/jwks.json"
 os.environ["ADMIN_DATABASE_URL"] = "postgresql://test_db"
 
-from provisioning_api import app
+from apps.provisioning_api import app
 
 class TestProvisioningApi(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
 
-    @patch('provisioning_api.jwt.decode')
-    @patch('provisioning_api.PyJWKClient.get_signing_key_from_jwt')
-    @patch('provisioning_api.AdminProvisioningRepository.consume_token_and_link')
+    @patch('apps.provisioning_api.jwt.decode')
+    @patch('apps.provisioning_api.PyJWKClient.get_signing_key_from_jwt')
+    @patch('apps.provisioning_api.AdminProvisioningRepository.consume_token_and_link')
     def test_successful_provisioning(self, mock_consume, mock_get_key, mock_decode):
         mock_decode.return_value = {"sub": "sub-123"}
         mock_consume.return_value = "V1"
@@ -31,7 +31,7 @@ class TestProvisioningApi(unittest.TestCase):
         self.assertEqual(response.json(), {"status": "success", "voter_id": "V1"})
         mock_consume.assert_called_once_with("valid-token", "https://auth.example.com/", "sub-123")
 
-    @patch('provisioning_api.PyJWKClient.get_signing_key_from_jwt')
+    @patch('apps.provisioning_api.PyJWKClient.get_signing_key_from_jwt')
     def test_invalid_auth0_token(self, mock_get_key):
         mock_get_key.side_effect = Exception("Invalid signature")
         
@@ -42,9 +42,9 @@ class TestProvisioningApi(unittest.TestCase):
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.json(), {"detail": "Authentication failed"})
 
-    @patch('provisioning_api.jwt.decode')
-    @patch('provisioning_api.PyJWKClient.get_signing_key_from_jwt')
-    @patch('provisioning_api.AdminProvisioningRepository.consume_token_and_link')
+    @patch('apps.provisioning_api.jwt.decode')
+    @patch('apps.provisioning_api.PyJWKClient.get_signing_key_from_jwt')
+    @patch('apps.provisioning_api.AdminProvisioningRepository.consume_token_and_link')
     def test_provisioning_token_failure(self, mock_consume, mock_get_key, mock_decode):
         mock_decode.return_value = {"sub": "sub-123"}
         mock_consume.side_effect = ValueError("Token has expired")
@@ -56,9 +56,9 @@ class TestProvisioningApi(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json(), {"detail": "Token has expired"})
 
-    @patch('provisioning_api.jwt.decode')
-    @patch('provisioning_api.PyJWKClient.get_signing_key_from_jwt')
-    @patch('provisioning_api.AdminProvisioningRepository.consume_token_and_link')
+    @patch('apps.provisioning_api.jwt.decode')
+    @patch('apps.provisioning_api.PyJWKClient.get_signing_key_from_jwt')
+    @patch('apps.provisioning_api.AdminProvisioningRepository.consume_token_and_link')
     def test_jwt_decode_parameters(self, mock_consume, mock_get_key, mock_decode):
         # Setup mock return to avoid authentication failure
         mock_decode.return_value = {"sub": "sub-123"}
@@ -83,8 +83,8 @@ class TestProvisioningApi(unittest.TestCase):
             options={"require": ["exp", "iss", "sub", "aud"]}
         )
 
-    @patch('provisioning_api.jwt.decode')
-    @patch('provisioning_api.PyJWKClient.get_signing_key_from_jwt')
+    @patch('apps.provisioning_api.jwt.decode')
+    @patch('apps.provisioning_api.PyJWKClient.get_signing_key_from_jwt')
     def test_jwt_decode_raises_401(self, mock_get_key, mock_decode):
         # Setup mock to simulate PyJWT raising an error (e.g. ExpiredSignatureError)
         import jwt

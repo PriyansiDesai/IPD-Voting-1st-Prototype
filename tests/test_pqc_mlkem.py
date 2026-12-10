@@ -13,7 +13,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519, mldsa
 
-from vol3_pqc import encrypt_vote as fernet_encrypt_vote
+from voting.core.vol3_pqc import encrypt_vote as fernet_encrypt_vote
 from voting.pqc_mlkem import (
     CRYPTO_MODE_BB84_FERNET,
     CRYPTO_MODE_MLKEM_AES256GCM,
@@ -494,7 +494,7 @@ class TestVotingEngineMLKEMMode(unittest.TestCase):
             engine.tally_mlkem_session("SESS-PG", private_key=self.sk, require_completed=True)
 
     def test_api_create_default_engine_mlkem_session_registry(self):
-        import api
+        import apps.api as api
 
         sk_a, _, fp_a = generate_election_keypair("ML-KEM-768")
         sk_b, _, fp_b = generate_election_keypair("ML-KEM-768")

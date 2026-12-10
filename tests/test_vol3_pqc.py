@@ -13,7 +13,7 @@ Verifies:
 
 import unittest
 from cryptography.fernet import InvalidToken
-from vol3_pqc import (
+from voting.core.vol3_pqc import (
     encrypt_vote,
     decrypt_vote,
     derive_aes_key,

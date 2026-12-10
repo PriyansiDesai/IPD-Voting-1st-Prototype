@@ -7,8 +7,8 @@ os.environ["USE_MEMORY_STORAGE"] = "1"
 
 from voting.voting_engine import VotingEngine, BB84SecurityError, VotingError
 from voting.ballot_encoding import encode_choice
-from vol2_bb84 import run_secure_bb84
-from vol3_pqc import encrypt_vote
+from voting.core.vol2_bb84 import run_secure_bb84
+from voting.core.vol3_pqc import encrypt_vote
 
 def demo():
     print("=========================================================")

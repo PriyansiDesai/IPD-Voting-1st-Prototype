@@ -50,9 +50,9 @@ from voting.pqc_mlkem import (
     encrypt_ballot_mlkem,
     decrypt_ballot_mlkem,
 )
-from vol2_bb84 import run_secure_bb84
-from vol3_pqc import encrypt_vote, decrypt_vote
-from vol4_blockchain import Blockchain, Block
+from voting.core.vol2_bb84 import run_secure_bb84
+from voting.core.vol3_pqc import encrypt_vote, decrypt_vote
+from voting.core.vol4_blockchain import Blockchain, Block
 
 
 class VotingError(ValueError):

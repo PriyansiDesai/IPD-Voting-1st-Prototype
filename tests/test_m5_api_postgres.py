@@ -172,7 +172,7 @@ class TestM5ApiPostgresIntegration(unittest.TestCase):
             os.environ["MLKEM_SESSION_REGISTRY_PATH"] = str(registry_path)
             os.environ["MLKEM_AUTHORITY_VERIFY_KEY_PATH"] = str(verify_path)
 
-            import api as api_mod
+            import apps.api as api_mod
 
             original_engine = api_mod.engine
             original_overrides = dict(api_mod.app.dependency_overrides)

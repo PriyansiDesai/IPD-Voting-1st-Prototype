@@ -1,6 +1,6 @@
 # test_vol1_encoding.py
 
-from vol1_encoding import encode_vote
+from voting.core.vol1_encoding import encode_vote
 
 def run_all_tests():
     print("=== Test A: Correctness across repeated trials ===")

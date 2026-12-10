@@ -7,3 +7,5 @@ httpx
 pydantic
 pytest
 PyJWT[crypto]
+qiskit
+qiskit-aer

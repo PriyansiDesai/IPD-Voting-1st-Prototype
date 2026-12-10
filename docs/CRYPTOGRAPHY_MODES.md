@@ -6,8 +6,8 @@ This repository supports **two explicit, independent ballot-encryption modes** (
 
 | Aspect | `bb84_fernet` (M2–M4 Default) | `mlkem_aes256gcm` (M5 Post-Quantum Key Establishment) |
 | :--- | :--- | :--- |
-| **Key Establishment** | Simulated BB84 QKD (`vol2_bb84.py`) on Qiskit `AerSimulator` + in-memory `WegmanCarterMAC` (`voting/classical_channel.py`) | **NIST FIPS 203 ML-KEM** (`ML-KEM-768` default, or `ML-KEM-1024`) via `cryptography>=48.0.0` |
-| **Key Derivation** | `HKDF-SHA256` (`vol3_pqc.py`, `BALLOT_ENCRYPTION_INFO`) | `HKDF-SHA256` (`voting/pqc_mlkem.py`, `MLKEM_HKDF_INFO_PREFIX \| kem_alg \| key_id`) |
+| **Key Establishment** | Simulated BB84 QKD (`voting/core/vol2_bb84.py`) on Qiskit `AerSimulator` + in-memory `WegmanCarterMAC` (`voting/classical_channel.py`) | **NIST FIPS 203 ML-KEM** (`ML-KEM-768` default, or `ML-KEM-1024`) via `cryptography>=48.0.0` |
+| **Key Derivation** | `HKDF-SHA256` (`voting/core/vol3_pqc.py`, `BALLOT_ENCRYPTION_INFO`) | `HKDF-SHA256` (`voting/pqc_mlkem.py`, `MLKEM_HKDF_INFO_PREFIX \| kem_alg \| key_id`) |
 | **Ballot Encryption** | **Fernet** (`AES-128-CBC` + `HMAC-SHA256`, symmetric) | **AES-256-GCM** (256-bit symmetric AEAD with 96-bit nonce and AAD binding) |
 | **PQC Status** | **Not PQC** and **not physical QKD** (software simulation + symmetric Fernet) | **ML-KEM** is NIST FIPS 203 post-quantum key establishment; **AES-256-GCM** is symmetric AEAD (not PQC) |
 | **Stored Payload** | Hex-encoded Fernet token | Versioned JSON envelope (`m5-mlkem-aes256gcm-v1`) |
@@ -27,7 +27,7 @@ This repository supports **two explicit, independent ballot-encryption modes** (
 1. **Authenticated Election Public Key Required:** `mlkem_aes256gcm` refuses unauthenticated keys. Callers must provide an `AuthenticatedElectionPublicKey` verified via either:
    - An Election Authority digital signature (`Ed25519` or `ML-DSA-44/65/87`) over the key bundle (`m5-ek-bundle-v1`), or
    - An explicit SHA-256 fingerprint pin (`expected_fingerprint_sha256`).
-2. **External Private Key:** The runtime API (`api.py`) only loads the authenticated public key. The matching ML-KEM private key is never stored in PostgreSQL, source code, or logs, and is supplied externally only during authorized tallying (`VotingEngine.tally_mlkem_session` or `tally_cli.py`).
+2. **External Private Key:** The runtime API (`apps/api.py`) only loads the authenticated public key. The matching ML-KEM private key is never stored in PostgreSQL, source code, or logs, and is supplied externally only during authorized tallying (`VotingEngine.tally_mlkem_session` or `cli/tally_cli.py`).
 
 ## Versioned Ciphertext Envelope & PostgreSQL Schema
 

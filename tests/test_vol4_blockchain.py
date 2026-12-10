@@ -1,6 +1,6 @@
 # test_vol4_blockchain.py
 
-from vol4_blockchain import Block, Blockchain
+from voting.core.vol4_blockchain import Block, Blockchain
 
 
 def run_all_tests():

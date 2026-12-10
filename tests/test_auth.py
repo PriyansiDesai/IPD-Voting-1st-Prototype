@@ -51,7 +51,7 @@ os.environ["OIDC_AUDIENCE"] = "test-audience"
 os.environ["OIDC_JWKS_URL"] = "https://test-issuer.com/.well-known/jwks.json"
 
 with mock.patch("jwt.PyJWKClient", DummyJWKClient):
-    import api
+    import apps.api as api
     client = TestClient(api.app)
 
 class TestAuth(unittest.TestCase):
@@ -67,7 +67,7 @@ class TestAuth(unittest.TestCase):
         api.OIDC_AUDIENCE = "test-audience"
         api.jwks_client = DummyJWKClient("https://test-issuer.com/.well-known/jwks.json")
 
-        self.engine_patcher = mock.patch("api.engine")
+        self.engine_patcher = mock.patch("apps.api.engine")
         self.mock_engine = self.engine_patcher.start()
         self.mock_engine.repo = self.mock_repo
 

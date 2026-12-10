@@ -1,6 +1,6 @@
 # pyrefly: ignore [missing-import]
 import pytest
-from ballot_encoding import encode_choice, prepare_circuit, decode_choice
+from voting.ballot_encoding import encode_choice, prepare_circuit, decode_choice
 
 def test_encode_ordering_and_repeatability():
     # Choices given in random order

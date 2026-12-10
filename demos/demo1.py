@@ -1,10 +1,10 @@
 # demo1.py
 # Full end-to-end demo: Quantum Encoding -> BB84 QKD -> PQC Encryption -> Blockchain -> Verify
 
-from vol1_encoding import encode_vote
-from vol2_bb84 import get_secure_key
-from vol3_pqc import encrypt_vote, decrypt_vote
-from vol4_blockchain import Blockchain
+from voting.core.vol1_encoding import encode_vote
+from voting.core.vol2_bb84 import get_secure_key
+from voting.core.vol3_pqc import encrypt_vote, decrypt_vote
+from voting.core.vol4_blockchain import Blockchain
 
 
 def run_demo():
