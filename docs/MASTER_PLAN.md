@@ -72,7 +72,7 @@
 | **Repository** | Organised into `apps/`, `cli/`, `voting/` (+ `voting/core/`), `frontend/`, `tests/`, `docs/`, `data/`, `simulation/`, `demos/` ✅ |
 | **Backend** | Voting API, Provisioning API, engine, both crypto modes, PostgreSQL layer, migrations 001–006, three CLIs ✅ |
 | **Tests** | **212 passed, 47 skipped** (PostgreSQL tests need `TEST_DATABASE_URL`), 0 failed ✅ |
-| **Frontend** | Phase 0 done: scaffold, QuantumVote theme, layouts, routing, login, mock data from CSV 🟡 |
+| **Frontend** | Phase 0 + A1 done: scaffold, QuantumVote theme, layouts, routing, login, mock data from CSV, design-system components and charts (`/dev/ui`) 🟡 |
 | **Identity provider** | Not chosen or configured 🔲 |
 | **Hosting / CI** | None 🔲 |
 | **Biggest backend gaps** | G1 BB84 ballots can't be counted in PostgreSQL · G2 database ledger not hash-chained (section 18) |
@@ -98,7 +98,7 @@
 
 | Layer | Technology | Location | Status |
 |---|---|---|---|
-| **Web app** | React 18, TypeScript, Vite 5, Tailwind 3, React Router 6, Zustand, Recharts, Framer Motion, lucide-react | `frontend/` | 🟡 Phase 0 |
+| **Web app** | React 18, TypeScript, Vite 5, Tailwind 3, React Router 6, Zustand, custom SVG charts, Framer Motion, lucide-react | `frontend/` | 🟡 Phase 0 + A1 |
 | **Frontend mock data** | JSON generated from the CSV dataset | `frontend/scripts/csv-to-json.mjs` → `frontend/src/mocks/data/` | ✅ |
 | **Voting API** | Python 3.12, FastAPI, Uvicorn, Pydantic, PyJWT | `apps/api.py` | ✅ |
 | **Provisioning API** | FastAPI (separate app and DB role) | `apps/provisioning_api.py` | ✅ |
@@ -518,7 +518,7 @@ Browser ↔ API (TLS + JWT) · API ↔ DB (role credentials) · API ↔ IdP (JWK
 | Styling | **Tailwind CSS 3** | Tokens in one config; fast to match the inspo |
 | Routing | **React Router 6** | Voter + admin areas; deep links |
 | State | **Zustand** + `persist` | Tiny; votes survive reloads |
-| Charts | **Recharts** + custom SVG | Bars/lines from Recharts; gauge, ring, heatmap, striped bars custom |
+| Charts | **Custom SVG** (no chart library) | The inspo shapes (striped bars, semicircle gauge, rings, highlighted line band) need custom drawing anyway; smaller bundle |
 | Animation | **Framer Motion** | Pipeline steps, transitions |
 | Icons | **lucide-react** | Clean line icons |
 
@@ -755,7 +755,7 @@ Three workstreams run in parallel: **FE** (frontend), **BE** (backend) and **OPS
 | Phase | Workstream | Goal | Contents | Done when | Depends on |
 |---|---|---|---|---|---|
 | **0. Foundations** ✅ | All | Clean base | Repo reorg; tests green; key CLI moved; docs; FE scaffold + theme + layouts + mock data | Pushed (`main`) | — |
-| **A1. Design system** | FE | Building blocks | `ui/` (Card, Button, Badge, Chip, PillSelect, IconButton, Modal, Toast, Tabs, Table, Skeleton) + `charts/` (StripedBarChart, Gauge, RingScore, Heatmap, LineArea, Sparkline) on `/dev/ui` | All components render with sample data on desktop + mobile | 0 |
+| **A1. Design system** ✅ | FE | Building blocks | `ui/` (Card, Button, Badge, DeltaChip, StatNumber, PillSelect, IconButton, Modal, Toast, Tabs, Table, Skeleton) + `charts/` (StripedBarChart, Gauge, RingScore, Heatmap, LineArea, Sparkline) on `/dev/ui` | All components render with sample data on desktop + mobile | 0 |
 | **A2. Mock layer** | FE | Data + behaviour | `types/api.ts`, `mocks/seed.ts`, `mocks/pipeline.ts`, `services/api.ts`, stores, error cases | Services return seeded data; errors simulated | A1 |
 | **A3. Voter flow** | FE | Clickable voter journey | Login picker, Provision, Sessions, Ballot (3 types), Casting pipeline, Receipt, Verify, Results | A voter can vote in SESS-004 end to end, incl. eavesdropper abort + retry | A2 |
 | **A4. Admin flow** | FE | Clickable admin area | Dashboard, Session detail + actions, Ledger + tamper demo, Provisioning | An admin can close and certify a session and see the results | A2 |
@@ -783,8 +783,8 @@ B5 ──► C1 ─────────────────────�
 ```
 
 ### 19.3 Next steps, in order
-1. **A1** design-system components (frontend) ← *next*
-2. **A2** mock layer and services
+1. ~~**A1** design-system components (frontend)~~ ✅ (see `/dev/ui`)
+2. **A2** mock layer and services ← *next*
 3. **A3** voter flow
 4. Decide **Q1** (production crypto mode) → **B1**
 5. **B2** ledger hashing (can run in parallel with A3/A4)

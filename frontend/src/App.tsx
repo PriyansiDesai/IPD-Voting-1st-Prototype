@@ -4,6 +4,7 @@ import AdminLayout from './layouts/AdminLayout';
 import LoginPage from './pages/LoginPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import NotFoundPage from './pages/NotFoundPage';
+import DesignSystemPage from './pages/dev/DesignSystemPage';
 
 // Route map — see docs/MASTER_PLAN.md §14.8.
 // Pages are placeholders in Phase 0 and get built out in Phases 3–4.
@@ -32,6 +33,9 @@ export default function App() {
         <Route path="ledger" element={<PlaceholderPage title="Ledger" phase={4} />} />
         <Route path="provisioning" element={<PlaceholderPage title="Provisioning tokens" phase={4} />} />
       </Route>
+
+      {/* Component gallery (Phase A1) */}
+      <Route path="/dev/ui" element={<DesignSystemPage />} />
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
