@@ -494,7 +494,8 @@ class TestVotingEngineMLKEMMode(unittest.TestCase):
             engine.tally_mlkem_session("SESS-PG", private_key=self.sk, require_completed=True)
 
     def test_api_create_default_engine_mlkem_session_registry(self):
-        import apps.api as api
+        with patch("voting.postgres_db.PostgresVotingRepository"):
+            import apps.api as api
 
         sk_a, _, fp_a = generate_election_keypair("ML-KEM-768")
         sk_b, _, fp_b = generate_election_keypair("ML-KEM-768")
@@ -563,9 +564,11 @@ class TestVotingEngineMLKEMMode(unittest.TestCase):
             }
             with patch.dict(os.environ, env, clear=False), patch(
                 "voting.postgres_db.PostgresVotingRepository"
-            ):
+            ) as mock_repo:
                 eng = api.create_default_engine()
 
+            mock_repo.assert_called_once_with("postgresql://mock:mock@localhost/mock")
+            self.assertTrue(eng.use_postgres)
             self.assertEqual(eng.crypto_mode, CRYPTO_MODE_MLKEM_AES256GCM)
             self.assertTrue(eng.mlkem_require_session_key)
             self.assertIsNone(eng.mlkem_public_key)
@@ -662,11 +665,104 @@ class TestVotingEngineMLKEMMode(unittest.TestCase):
                 "VOTING_CRYPTO_MODE": CRYPTO_MODE_MLKEM_AES256GCM,
             },
             clear=False,
-        ), patch("voting.postgres_db.PostgresVotingRepository"):
+        ):
             os.environ.pop("MLKEM_SESSION_REGISTRY_PATH", None)
             os.environ.pop("MLKEM_AUTHORITY_VERIFY_KEY_PATH", None)
-            with self.assertRaises(MLKEMSecurityError):
-                api.create_default_engine()
+            with patch("voting.postgres_db.PostgresVotingRepository"), patch(
+                "apps.api.VotingEngine", wraps=api.VotingEngine
+            ) as mock_engine_cls:
+                with self.assertRaises(MLKEMSecurityError):
+                    api.create_default_engine()
+                mock_engine_cls.assert_not_called()
+
+    def test_api_create_default_engine_default_bb84_and_invalid_mlkem_configs(self):
+        # 1. With VOTING_CRYPTO_MODE unset, create_default_engine selects bb84_fernet default
+        with patch.dict(
+            os.environ,
+            {"DATABASE_URL": "postgresql://mock:mock@localhost/mock"},
+            clear=False,
+        ):
+            os.environ.pop("VOTING_CRYPTO_MODE", None)
+            os.environ.pop("MLKEM_SESSION_REGISTRY_PATH", None)
+            os.environ.pop("MLKEM_AUTHORITY_VERIFY_KEY_PATH", None)
+            with patch("voting.postgres_db.PostgresVotingRepository") as mock_repo:
+                import apps.api as api
+
+                mock_repo.reset_mock()
+                eng = api.create_default_engine()
+
+        mock_repo.assert_called_once_with("postgresql://mock:mock@localhost/mock")
+        self.assertTrue(eng.use_postgres)
+        self.assertEqual(eng.crypto_mode, CRYPTO_MODE_BB84_FERNET)
+        self.assertIs(eng.auth_key_provider, api.simulation_auth_key_provider)
+        self.assertIsNone(eng.mlkem_public_key)
+        self.assertIsNone(eng.mlkem_public_key_provider)
+        self.assertFalse(eng.mlkem_require_session_key)
+
+        # 2. Missing or invalid registry/verification-key configs fail closed without BB84 fallback
+        authority_sk = ed25519.Ed25519PrivateKey.generate()
+        verify_pem = authority_sk.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            valid_verify = tmp / "authority_pub.pem"
+            valid_verify.write_bytes(verify_pem)
+
+            valid_registry = tmp / "valid_registry.json"
+            valid_registry.write_text(json.dumps({"SESS-1": "bundle.json"}), encoding="utf-8")
+
+            bad_json_registry = tmp / "bad_json_registry.json"
+            bad_json_registry.write_text("{not-valid-json", encoding="utf-8")
+
+            list_registry = tmp / "list_registry.json"
+            list_registry.write_text("[]", encoding="utf-8")
+
+            empty_key_registry = tmp / "empty_key_registry.json"
+            empty_key_registry.write_text(json.dumps({"": "bundle.json"}), encoding="utf-8")
+
+            garbage_verify = tmp / "garbage_verify.pem"
+            garbage_verify.write_bytes(b"not a pem public key")
+
+            failure_cases = [
+                ("only_registry_set", str(valid_registry), None),
+                ("only_verify_set", None, str(valid_verify)),
+                ("missing_registry_file", str(tmp / "missing_registry.json"), str(valid_verify)),
+                ("missing_verify_file", str(valid_registry), str(tmp / "missing_verify.pem")),
+                ("malformed_registry_json", str(bad_json_registry), str(valid_verify)),
+                ("non_dict_registry_json", str(list_registry), str(valid_verify)),
+                ("empty_session_id_entry", str(empty_key_registry), str(valid_verify)),
+                ("invalid_verify_pem", str(valid_registry), str(garbage_verify)),
+            ]
+
+            for label, reg_path, ver_path in failure_cases:
+                with self.subTest(case=label):
+                    with patch.dict(
+                        os.environ,
+                        {
+                            "DATABASE_URL": "postgresql://mock:mock@localhost/mock",
+                            "VOTING_CRYPTO_MODE": CRYPTO_MODE_MLKEM_AES256GCM,
+                        },
+                        clear=False,
+                    ):
+                        if reg_path is None:
+                            os.environ.pop("MLKEM_SESSION_REGISTRY_PATH", None)
+                        else:
+                            os.environ["MLKEM_SESSION_REGISTRY_PATH"] = reg_path
+                        if ver_path is None:
+                            os.environ.pop("MLKEM_AUTHORITY_VERIFY_KEY_PATH", None)
+                        else:
+                            os.environ["MLKEM_AUTHORITY_VERIFY_KEY_PATH"] = ver_path
+
+                        with patch("voting.postgres_db.PostgresVotingRepository") as mock_repo, patch(
+                            "apps.api.VotingEngine", wraps=api.VotingEngine
+                        ) as mock_engine_cls:
+                            with self.assertRaises(MLKEMSecurityError):
+                                api.create_default_engine()
+                            mock_engine_cls.assert_not_called()
+                            mock_repo.assert_not_called()
 
 
 if __name__ == "__main__":
