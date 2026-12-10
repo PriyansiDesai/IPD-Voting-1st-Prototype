@@ -41,6 +41,7 @@
 19. [Unified roadmap](#19-unified-roadmap)
 20. [Decisions log](#20-decisions-log)
 21. [Open decisions](#21-open-decisions)
+22. [To-do list](#22-to-do-list)
 
 ---
 
@@ -652,7 +653,7 @@ Mock delay 300–800 ms. Same names as the real endpoints (section 11).
 |---|---|---|
 | `bg` | `#0A0A0A` | Page |
 | `surface` / `-2` / `-3` | `#161616` / `#1F1F1F` / `#2A2A2A` | Cards, nested, borders |
-| `ink` / `muted` / `faint` | `#F5F5F5` / `#8A8A8A` / `#5C5C5C` | Text |
+| `ink` / `muted` / `faint` | `#F5F5F5` / `#A3A3A3` / `#8C8C8C` | Text (all pass WCAG AA contrast on every surface) |
 | `accent` | `#FFD02B` | **Primary**: buttons, highlights, main series |
 | `alert` | `#F2491B` | Alerts, errors, BB84 aborts **only** |
 | `success` | `#3DDC84` | Verified, positive deltas |
@@ -829,3 +830,61 @@ B5 ──► C1 ─────────────────────�
 | **Q2** | Which identity provider? | Keycloak (self-hosted) · Auth0 · Azure AD / Entra ID · Google Workspace | C1 |
 | **Q3** | Where will staging/production be hosted? | University/organisation servers · a cloud provider · local-only demo | C3 |
 | **Q4** | Is a real two-person rule required for early close and certification? | Yes (build in D) · No (document as accepted risk) | D |
+
+All four are **parked** (decided 2026-12-11: frontend first, answer these later). They are tracked in section 22.
+
+---
+
+## 22. To-do list
+
+Everything still to do, in order. Tick items here as they land. IDs link back to the gaps (section 18), roadmap phases (section 19) and open decisions (section 21).
+
+### 22.1 Frontend — remaining (prototype is demo-ready)
+
+- [ ] **Component tests** — Vitest + Testing Library for the service-layer rules (eligibility, one vote, idempotency, status machine) and key components (ChoiceGroup keyboard use, PipelineStepper states). The 25-step browser suite (`npm run test:e2e`) already covers the journeys.
+- [ ] **Accessibility audit** — automated axe scan of every page, a screen-reader pass (NVDA) of the voter journey, and a check that every chart has a usable text alternative. Grey text contrast already fixed (all ≥ 4.5:1).
+- [x] **Hide developer pages in production builds** — `/dev/ui` and `/dev/data` only exist in `npm run dev`.
+- [ ] **Smaller first load** — the bundled 400-voter dataset makes the JS ~450 KB (114 KB gzipped); lazy-load the mock data and split admin pages into their own chunk.
+- [ ] **Local time** — show the viewer's local time next to UTC on ballots, receipts and session cards.
+- [ ] **Admin: create a session** (DRAFT → choices → eligible voters → approve) — UI first on mock data, then wire to `POST /admin/sessions` (needs B4).
+- [ ] **Admin: publish results** step between close and certify (needs B3 / G3).
+- [ ] **Admin: voter import** (CSV upload with validation preview) — needs a backend import endpoint.
+
+### 22.2 Backend — Phase B (gives the frontend real data)
+
+- [ ] **Q1 — decide the crypto mode for real elections** (recommended: ML-KEM only in PostgreSQL; BB84 for demos and visualisation). *Parked.*
+- [ ] **B1 / G1** — implement the Q1 decision so every stored ballot can be counted.
+- [ ] **B2 / G2** — migration 007: `prev_hash` + `block_hash` on `audit_ledger`, hashing in `finalize_vote`, `verify_ledger(session_id)`, tests that detect an edited row.
+- [ ] **B3 / G3, G4** — `session_results` table + `POST /admin/sessions/{id}/results`, `GET /sessions/{id}/results`, `GET /receipts/{id}`.
+- [ ] **B4 / G5** — `POST /admin/sessions`, `GET /admin/overview`, `GET /admin/sessions/{id}/ledger`, `GET /admin/audit-log`, `POST /admin/provisioning-tokens`, BB84 run history for the Key exchange page.
+- [ ] **B5 / G6** — `GET /me`, `has_voted` on `GET /sessions`, CORS for the web app's origin.
+- [ ] Optional: return a pipeline trace (error rate, key length, qubits, block hash) from `POST /vote` so the casting screen shows real values.
+
+### 22.3 Integration and operations — Phase C
+
+- [ ] **Q2 — choose the identity provider** (Keycloak / Auth0 / Entra ID / Google). *Parked.*
+- [ ] **C1** — configure a test tenant; OIDC Authorization Code + PKCE login in the web app; `admin` permission claim.
+- [ ] **C2** — replace each mock body in `frontend/src/services/api.ts` with `fetch()`; keep `VITE_USE_MOCKS=1` for offline demos; run `npm run test:e2e` against the real API.
+- [ ] **Q3 — choose hosting** (organisation servers / cloud / local-only). *Parked.*
+- [ ] **C3** — CI on every push (pytest + PostgreSQL service + `npm run build` + `npm run test:e2e`), container images, staging environment, key-ceremony dry run in staging.
+
+### 22.4 Hardening — Phase D
+
+- [ ] **Q4 — is a real two-person rule required?** *Parked.*
+- [ ] **G7** — second-administrator approval for early close and certification (if Q4 = yes).
+- [ ] **G9** — scheduled retention job and automated encrypted backups with restore tests.
+- [ ] **G10** — structured JSON logs, request ids, basic metrics.
+- [ ] HSM/KMS or threshold (k-of-n) custody for election keys; prune expired provisioning tokens.
+- [ ] Accessibility sign-off (WCAG 2.1 AA) and an external penetration test.
+
+### 22.5 Research — Phase E
+
+- [ ] **G11** — unlinkable ballots (mixnet, homomorphic tally or blind signatures).
+- [ ] Threshold ML-KEM decryption so no single tally officer sees every ballot.
+- [ ] Publicly verifiable bulletin board.
+
+### 22.6 Done (for reference)
+
+- [x] Repository reorganised; all tests green; key-management CLI moved into `cli/`.
+- [x] Master plan (this document) replacing the separate design docs.
+- [x] Frontend A1–A5: design system, mock backend and service layer, voter journey, admin area (one page per job, collapsible sidebar), How it works page, presenter controls, error states, phone/tablet layouts, accessible contrast, 25-step browser test suite.

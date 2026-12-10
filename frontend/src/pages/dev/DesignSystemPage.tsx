@@ -249,7 +249,7 @@ export default function DesignSystemPage() {
               <Swatch name="Alert" className="bg-alert" hex="#F2491B" />
               <Swatch name="Success" className="bg-success" hex="#3DDC84" />
               <Swatch name="Info" className="bg-info" hex="#1E6BFF" />
-              <Swatch name="Muted text" className="bg-ink-muted" hex="#8A8A8A" />
+              <Swatch name="Muted text" className="bg-ink-muted" hex="#A3A3A3" />
             </div>
           </Card>
         </Section>

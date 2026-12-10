@@ -16,8 +16,13 @@ export async function adminJourney({ page, base, step }) {
   await step('the sidebar collapses to icons and remembers it', async () => {
     await page.getByRole('button', { name: 'Collapse sidebar' }).click();
     await page.getByRole('button', { name: 'Expand sidebar' }).waitFor();
-    const width = await page.locator('aside').first().evaluate((el) => el.getBoundingClientRect().width);
-    expect(width < 100, `collapsed sidebar is ${width}px wide`);
+    // The width animates for ~200 ms; wait for it to settle rather than measuring mid-transition.
+    await page
+      .waitForFunction(() => (document.querySelector('aside')?.getBoundingClientRect().width ?? 999) < 100, null, { timeout: 3000 })
+      .catch(async () => {
+        const width = await page.locator('aside').first().evaluate((el) => el.getBoundingClientRect().width);
+        expect(false, `collapsed sidebar is ${width}px wide`);
+      });
     await page.reload();
     await page.getByRole('button', { name: 'Expand sidebar' }).waitFor();
     await page.getByRole('link', { name: 'Sessions' }).first().click(); // icon link still works

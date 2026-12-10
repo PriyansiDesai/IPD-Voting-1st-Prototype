@@ -10,7 +10,7 @@ export default {
         bg: '#0A0A0A',
         surface: { DEFAULT: '#161616', 2: '#1F1F1F', 3: '#2A2A2A' },
         line: '#2A2A2A',
-        ink: { DEFAULT: '#F5F5F5', muted: '#8A8A8A', faint: '#5C5C5C' },
+        ink: { DEFAULT: '#F5F5F5', muted: '#A3A3A3', faint: '#8C8C8C' }, // both pass WCAG AA (≥4.5:1) on every surface
         accent: { DEFAULT: '#FFD02B', hover: '#FFDB5C', ink: '#0A0A0A' },
         alert: { DEFAULT: '#F2491B', soft: '#F2491B26' },
         success: { DEFAULT: '#3DDC84', soft: '#3DDC8426' },

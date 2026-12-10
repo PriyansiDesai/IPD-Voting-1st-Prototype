@@ -36,7 +36,12 @@ export function Tabs({ items, value, onChange, label, idPrefix = 'tabs', size = 
     <div
       role="tablist"
       aria-label={label}
-      className={cn('inline-flex max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-surface p-1', className)}
+      className={cn(
+        'max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-surface p-1',
+        // Page-level tabs share the full width on phones instead of being clipped.
+        size === 'md' ? 'flex w-full sm:inline-flex sm:w-auto' : 'inline-flex',
+        className,
+      )}
     >
       {items.map((item, i) => {
         const selected = item.id === value;
@@ -53,8 +58,8 @@ export function Tabs({ items, value, onChange, label, idPrefix = 'tabs', size = 
             onClick={() => onChange(item.id)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cn(
-              'inline-flex shrink-0 items-center gap-1.5 rounded-full font-medium transition-colors',
-              size === 'sm' ? 'px-3 py-1 text-xs' : 'px-4 py-1.5 text-sm',
+              'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-medium transition-colors',
+              size === 'sm' ? 'px-3 py-1 text-xs' : 'flex-1 px-2.5 py-1.5 text-[13px] sm:flex-none sm:px-4 sm:text-sm',
               selected ? 'bg-accent text-accent-ink' : 'text-ink-muted hover:text-ink',
             )}
           >

@@ -54,10 +54,14 @@ export default function App() {
         <Route path="audit" element={<AuditLogPage />} />
       </Route>
 
-      {/* Developer pages */}
-      <Route path="/dev" element={<Navigate to="/dev/ui" replace />} />
-      <Route path="/dev/ui" element={<DesignSystemPage />} />
-      <Route path="/dev/data" element={<DataInspectorPage />} />
+      {/* Developer pages — only in `npm run dev`, never in production builds */}
+      {import.meta.env.DEV && (
+        <>
+          <Route path="/dev" element={<Navigate to="/dev/ui" replace />} />
+          <Route path="/dev/ui" element={<DesignSystemPage />} />
+          <Route path="/dev/data" element={<DataInspectorPage />} />
+        </>
+      )}
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

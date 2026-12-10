@@ -138,13 +138,15 @@ export default function CastingPage() {
 
       {/* Outcome */}
       {outcome.kind === 'success' && (
-        <Card className="mt-4 flex flex-wrap items-center gap-4 border-success/40">
-          <CheckCircle2 className="h-8 w-8 shrink-0 text-success" />
-          <div className="min-w-0 flex-1">
-            <p className="font-medium">Recorded in block #{outcome.result.receipt.block_index}</p>
-            <p className="text-sm text-ink-muted">Keep your receipt to check your vote later. It doesn’t reveal how you voted.</p>
+        <Card className="mt-4 flex flex-col gap-4 border-success/40 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 items-start gap-4">
+            <CheckCircle2 className="h-8 w-8 shrink-0 text-success" />
+            <div className="min-w-0">
+              <p className="font-medium">Recorded in block #{outcome.result.receipt.block_index}</p>
+              <p className="text-sm text-ink-muted">Keep your receipt to check your vote later. It doesn’t reveal how you voted.</p>
+            </div>
           </div>
-          <Link to={`/receipt/${outcome.result.receipt.receipt_id}`} className={buttonClasses()}>
+          <Link to={`/receipt/${outcome.result.receipt.receipt_id}`} className={buttonClasses({ className: 'w-full sm:w-auto' })}>
             <ReceiptText className="h-4 w-4" /> View receipt
           </Link>
         </Card>

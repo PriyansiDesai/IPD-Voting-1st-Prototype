@@ -49,6 +49,8 @@ export default function SessionDetailPage() {
   const s = d.summary;
   const r = d.results;
   const early = s.status === 'ACTIVE' && now.getTime() < Date.parse(s.end_time);
+  const beforeStart = now.getTime() < Date.parse(s.start_time);
+  const tallyLabel = s.status === 'COMPLETED' ? 'Results' : s.status === 'ACTIVE' ? 'Live tally' : 'Tally';
   const many = r.tally.length > 5;
 
   const actions = (
@@ -59,9 +61,23 @@ export default function SessionDetailPage() {
         </Button>
       )}
       {(s.status === 'UPCOMING' || s.status === 'APPROVED') && (
-        <Button variant="secondary" icon={<Play className="h-4 w-4" />} loading={busy === 'open'} onClick={() => run('open', 'Voting opened', () => admin.setStatus(s.session_id, 'ACTIVE'))}>
-          Open voting
-        </Button>
+        <span className="inline-flex flex-col items-start gap-1">
+          <Button
+            variant="secondary"
+            icon={<Play className="h-4 w-4" />}
+            loading={busy === 'open'}
+            disabled={beforeStart}
+            aria-describedby={beforeStart ? 'open-hint' : undefined}
+            onClick={() => run('open', 'Voting opened', () => admin.setStatus(s.session_id, 'ACTIVE'))}
+          >
+            Open voting
+          </Button>
+          {beforeStart && (
+            <span id="open-hint" className="px-1 text-xs text-ink-faint">
+              Can open from {formatDateTime(s.start_time)}
+            </span>
+          )}
+        </span>
       )}
       {s.status === 'COMPLETED' && !s.certified_at && (
         <Button icon={<BadgeCheck className="h-4 w-4" />} onClick={() => setCertifying(true)}>
@@ -121,7 +137,7 @@ export default function SessionDetailPage() {
         value={tab}
         onChange={(t) => setTab(t as Tab)}
         items={[
-          { id: 'results', label: s.status === 'COMPLETED' ? 'Results' : 'Live tally' },
+          { id: 'results', label: tallyLabel },
           { id: 'turnout', label: 'Turnout' },
           { id: 'audit', label: 'Audit trail', count: d.audit.length },
         ]}
@@ -132,8 +148,8 @@ export default function SessionDetailPage() {
           <div className="grid gap-4">
             <Card>
               <CardHeader
-                title={s.status === 'COMPLETED' ? 'Final count' : 'Live tally'}
-                subtitle={s.status === 'COMPLETED' ? undefined : 'Only administrators see this while voting is open'}
+                title={s.status === 'COMPLETED' ? 'Final count' : tallyLabel}
+                subtitle={s.status === 'ACTIVE' ? 'Only administrators see this while voting is open' : undefined}
                 action={
                   <Link to={`/admin/ledger?session=${s.session_id}`} className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
                     <Blocks className="h-4 w-4" /> Ledger

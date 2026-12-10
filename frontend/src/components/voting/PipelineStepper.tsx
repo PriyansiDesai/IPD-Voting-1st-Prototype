@@ -34,11 +34,12 @@ function Detail({ children }: { children: ReactNode }) {
   return <div className="mt-3 rounded-2xl border border-line bg-surface-2/60 p-4 text-sm">{children}</div>;
 }
 
+/** Label/value pair: stacked on phones (so values never break mid-number), side by side from sm up. */
 function Row({ k, v }: { k: string; v: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-1">
-      <span className="text-ink-muted">{k}</span>
-      <span className="min-w-0 break-all text-right font-mono text-[13px]">{v}</span>
+    <div className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4 sm:py-1">
+      <span className="text-xs text-ink-muted sm:text-sm">{k}</span>
+      <span className="min-w-0 break-words font-mono text-[13px] sm:text-right">{v}</span>
     </div>
   );
 }

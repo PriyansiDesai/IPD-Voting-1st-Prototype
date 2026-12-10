@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useSvgId } from '../../utils/svg';
 import { C } from './palette';
 
@@ -26,6 +26,16 @@ export function LineArea({ data, height = 200, highlight, formatValue = (v) => v
   const gradId = useSvgId('line-grad');
   const wrapRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<number | null>(null);
+  const [width, setWidth] = useState(0);
+
+  // Fit the number of x-axis labels to the chart's real width so they never overlap.
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const { min, max, pts } = useMemo(() => {
     const values = data.map((d) => d.value);
@@ -54,7 +64,9 @@ export function LineArea({ data, height = 200, highlight, formatValue = (v) => v
   };
 
   const xPct = (i: number) => (i / (data.length - 1)) * 100;
-  const tickEvery = Math.max(1, Math.ceil(data.length / maxTicks));
+  const longest = Math.max(...data.map((d) => d.label.length));
+  const fitTicks = width ? Math.max(2, Math.floor(width / (longest * 6.5 + 18))) : maxTicks;
+  const tickEvery = Math.max(1, Math.ceil(data.length / Math.min(maxTicks, fitTicks)));
   const gridValues = [0.25, 0.5, 0.75].map((f) => min + (max - min) * f);
 
   function onPointer(e: PointerEvent<HTMLDivElement>) {
@@ -163,7 +175,7 @@ export function LineArea({ data, height = 200, highlight, formatValue = (v) => v
       {/* X axis */}
       <div className="relative mt-2 h-4 text-[11px] text-ink-faint" aria-hidden>
         {data.map((d, i) =>
-          i % tickEvery === 0 || i === data.length - 1 ? (
+          i === data.length - 1 || (i % tickEvery === 0 && data.length - 1 - i >= Math.max(1, tickEvery * 0.6)) ? (
             <span
               key={d.label + i}
               className="absolute -translate-x-1/2 whitespace-nowrap first:translate-x-0 last:-translate-x-full"

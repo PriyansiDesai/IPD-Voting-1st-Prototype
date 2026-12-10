@@ -28,12 +28,19 @@ const COLUMNS: Column<AdminSessionSummary>[] = [
         <p className="text-xs text-ink-faint">
           {s.session_id} · {SESSION_TYPE_LABEL[s.session_type]}
         </p>
+        {/* On phones the status column is hidden, so the chips sit under the title */}
+        <div className="mt-2 flex flex-wrap gap-1.5 sm:hidden">
+          <SessionStatusBadge status={s.status} />
+          {s.certified_at && <Badge tone="success">Certified</Badge>}
+          {s.legal_hold && <Badge tone="info" icon={<Gavel />}>Hold</Badge>}
+        </div>
       </div>
     ),
   },
   {
     key: 'status',
     header: 'Status',
+    hideOnMobile: true,
     render: (s) => (
       <div className="flex flex-wrap gap-1.5">
         <SessionStatusBadge status={s.status} />
@@ -48,9 +55,12 @@ const COLUMNS: Column<AdminSessionSummary>[] = [
     header: 'Turnout',
     align: 'right',
     render: (s) => (
-      <div className="ml-auto w-28">
+      <div className="ml-auto w-16 sm:w-28">
         <p className="tabular">
-          {s.ballots}/{s.eligible_voters} <span className="text-ink-faint">· {percent(s.turnout)}</span>
+          <span className="hidden sm:inline">
+            {s.ballots}/{s.eligible_voters} <span className="text-ink-faint">· </span>
+          </span>
+          {percent(s.turnout)}
         </p>
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3">
           <div className="h-full rounded-full bg-accent" style={{ width: percent(s.turnout) }} />
