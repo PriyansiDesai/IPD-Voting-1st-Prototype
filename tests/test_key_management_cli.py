@@ -14,8 +14,10 @@ from cryptography.hazmat.primitives.asymmetric import ed25519, mldsa
 
 from cli import key_management_cli
 from voting.pqc_mlkem import (
+    create_signed_public_key_bundle,
     decrypt_ballot_mlkem,
     encrypt_ballot_mlkem,
+    generate_election_keypair,
     load_authenticated_public_key_from_file,
     load_tally_private_key,
 )
@@ -630,6 +632,368 @@ class TestKeyManagementCLI(unittest.TestCase):
             self.assertEqual(rc3, 1)
             self.assertFalse(priv_path.exists())
             self.assertFalse(pub_path.exists())
+
+    def _create_restored_fixture(self, tmp_dir: Path, session_id: str = "SESS-RESTORE-01", kem_alg: str = "ML-KEM-768"):
+        auth_priv = tmp_dir / "authority" / f"{session_id}.auth.sk.pem"
+        auth_pub = tmp_dir / "authority" / f"{session_id}.auth.pub.pem"
+        auth_pass = f"auth-pass-{session_id}"
+        auth_stdout = io.StringIO()
+        with patch("getpass.getpass", side_effect=[auth_pass, auth_pass]), patch("sys.stdout", auth_stdout):
+            rc_auth = key_management_cli.main(
+                [
+                    "generate-authority",
+                    "--private-key-file",
+                    str(auth_priv),
+                    "--public-key-file",
+                    str(auth_pub),
+                ]
+            )
+        self.assertEqual(rc_auth, 0)
+        auth_summary = json.loads(auth_stdout.getvalue())
+
+        out_dir = tmp_dir / "sessions"
+        registry_path = tmp_dir / "registry.json"
+        sess_pass = f"sess-pass-{session_id}"
+        sess_stdout = io.StringIO()
+        with patch("getpass.getpass", side_effect=[auth_pass, sess_pass, sess_pass]), patch("sys.stdout", sess_stdout):
+            rc_sess = key_management_cli.main(
+                [
+                    "create-session",
+                    session_id,
+                    "--kem-alg",
+                    kem_alg,
+                    "--authority-key-file",
+                    str(auth_priv),
+                    "--output-dir",
+                    str(out_dir),
+                    "--registry-path",
+                    str(registry_path),
+                ]
+            )
+        self.assertEqual(rc_sess, 0)
+        sess_summary = json.loads(sess_stdout.getvalue())
+
+        restore_dir = tmp_dir / "restored" / session_id
+        restore_dir.mkdir(parents=True, exist_ok=True)
+        restored_sk = restore_dir / f"{session_id}.sk.pem"
+        restored_bundle = restore_dir / f"{session_id}.bundle.json"
+        restored_auth_pub = restore_dir / "authority_pub.pem"
+        shutil.copy2(sess_summary["private_key_path"], restored_sk)
+        shutil.copy2(sess_summary["bundle_path"], restored_bundle)
+        shutil.copy2(auth_pub, restored_auth_pub)
+
+        return {
+            "session_id": session_id,
+            "kem_alg": kem_alg,
+            "auth_pass": auth_pass,
+            "sess_pass": sess_pass,
+            "authority_priv": auth_priv,
+            "authority_pub": restored_auth_pub,
+            "private_key": restored_sk,
+            "bundle": restored_bundle,
+            "registry": registry_path,
+            "authority_fp": auth_summary["fingerprint_sha256"],
+            "session_fp": sess_summary["fingerprint_sha256"],
+        }
+
+    def test_verify_session_key_valid_restored_and_read_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            fx = self._create_restored_fixture(tmp_dir, session_id="SESS-RESTORE-01", kem_alg="ML-KEM-768")
+
+            # Snapshot all files and SHA-256 digests under tmp_dir before verification
+            before_hashes = {
+                p.relative_to(tmp_dir): hashlib.sha256(p.read_bytes()).hexdigest()
+                for p in tmp_dir.rglob("*")
+                if p.is_file()
+            }
+
+            stdout_buf = io.StringIO()
+            stderr_buf = io.StringIO()
+            with patch("getpass.getpass", side_effect=[fx["sess_pass"], fx["sess_pass"]]) as mock_getpass, patch(
+                "sys.stdout", stdout_buf
+            ), patch("sys.stderr", stderr_buf), patch.object(
+                Path, "write_bytes", side_effect=AssertionError("verify-session-key must not write files")
+            ), patch.object(
+                Path, "write_text", side_effect=AssertionError("verify-session-key must not write text")
+            ), patch.object(
+                Path, "unlink", side_effect=AssertionError("verify-session-key must not delete files")
+            ), patch.object(
+                Path, "mkdir", side_effect=AssertionError("verify-session-key must not create directories")
+            ), patch(
+                "cli.key_management_cli.os.replace", side_effect=AssertionError("verify-session-key must not replace files")
+            ):
+                rc_basic = key_management_cli.main(
+                    [
+                        "verify-session-key",
+                        fx["session_id"],
+                        "--private-key-file",
+                        str(fx["private_key"]),
+                        "--bundle-file",
+                        str(fx["bundle"]),
+                        "--authority-verify-key-file",
+                        str(fx["authority_pub"]),
+                    ]
+                )
+                stdout_buf_expected = io.StringIO()
+                with patch("sys.stdout", stdout_buf_expected):
+                    rc_pinned = key_management_cli.main(
+                        [
+                            "verify-session-key",
+                            fx["session_id"],
+                            "--private-key-file",
+                            str(fx["private_key"]),
+                            "--bundle-file",
+                            str(fx["bundle"]),
+                            "--authority-verify-key-file",
+                            str(fx["authority_pub"]),
+                            "--expected-authority-fingerprint",
+                            fx["authority_fp"].upper(),
+                            "--expected-session-fingerprint",
+                            fx["session_fp"],
+                        ]
+                    )
+
+            self.assertEqual(rc_basic, 0, stderr_buf.getvalue())
+            self.assertEqual(rc_pinned, 0, stderr_buf.getvalue())
+            self.assertEqual(mock_getpass.call_count, 2)
+
+            out_text = stdout_buf.getvalue()
+            self.assertNotIn(fx["sess_pass"], out_text)
+            self.assertNotIn("PRIVATE KEY", out_text)
+            result = json.loads(out_text)
+            self.assertEqual(
+                result,
+                {
+                    "status": "verified",
+                    "session_id": fx["session_id"],
+                    "kem_alg": "ML-KEM-768",
+                    "authority_fingerprint_sha256": fx["authority_fp"],
+                    "session_fingerprint_sha256": fx["session_fp"],
+                },
+            )
+            self.assertEqual(json.loads(stdout_buf_expected.getvalue()), result)
+
+            after_hashes = {
+                p.relative_to(tmp_dir): hashlib.sha256(p.read_bytes()).hexdigest()
+                for p in tmp_dir.rglob("*")
+                if p.is_file()
+            }
+            self.assertEqual(after_hashes, before_hashes)
+
+    def test_verify_session_key_wrong_or_empty_passphrase_and_mismatched_key(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            fx_a = self._create_restored_fixture(tmp_dir, session_id="SESS-A")
+            fx_b = self._create_restored_fixture(tmp_dir, session_id="SESS-B")
+
+            # Wrong passphrase and empty passphrase rejected without leaking secrets
+            for bad_pw in ["wrong-passphrase-!999", ""]:
+                stderr_buf = io.StringIO()
+                with patch("getpass.getpass", side_effect=[bad_pw]), patch("sys.stderr", stderr_buf):
+                    rc = key_management_cli.main(
+                        [
+                            "verify-session-key",
+                            fx_a["session_id"],
+                            "--private-key-file",
+                            str(fx_a["private_key"]),
+                            "--bundle-file",
+                            str(fx_a["bundle"]),
+                            "--authority-verify-key-file",
+                            str(fx_a["authority_pub"]),
+                        ]
+                    )
+                self.assertEqual(rc, 1)
+                self.assertNotIn(fx_a["sess_pass"], stderr_buf.getvalue())
+                if bad_pw:
+                    self.assertNotIn(bad_pw, stderr_buf.getvalue())
+
+            # Valid encrypted private key belonging to a different keypair/session rejected
+            stderr_mismatch = io.StringIO()
+            with patch("getpass.getpass", side_effect=[fx_b["sess_pass"]]), patch("sys.stderr", stderr_mismatch):
+                rc_mismatch = key_management_cli.main(
+                    [
+                        "verify-session-key",
+                        fx_a["session_id"],
+                        "--private-key-file",
+                        str(fx_b["private_key"]),
+                        "--bundle-file",
+                        str(fx_a["bundle"]),
+                        "--authority-verify-key-file",
+                        str(fx_a["authority_pub"]),
+                    ]
+                )
+            self.assertEqual(rc_mismatch, 1)
+            self.assertIn("fingerprint does not match", stderr_mismatch.getvalue())
+
+    def test_verify_session_key_invalid_signature_wrong_or_unscoped_bundle_and_fingerprint_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            fx = self._create_restored_fixture(tmp_dir, session_id="SESS-TARGET")
+            other_fx = self._create_restored_fixture(tmp_dir, session_id="SESS-OTHER-AUTH")
+
+            # 1. Tampered bundle signature rejected before prompting for private-key passphrase
+            tampered_bundle = tmp_dir / "tampered.bundle.json"
+            bundle_obj = json.loads(fx["bundle"].read_text(encoding="utf-8"))
+            sig_chars = list(bundle_obj["signature_b64"])
+            sig_chars[0] = "B" if sig_chars[0] != "B" else "C"
+            bundle_obj["signature_b64"] = "".join(sig_chars)
+            tampered_bundle.write_text(json.dumps(bundle_obj), encoding="utf-8")
+
+            for bad_bundle, bad_verify, sess_arg in [
+                (tampered_bundle, fx["authority_pub"], fx["session_id"]),
+                (fx["bundle"], other_fx["authority_pub"], fx["session_id"]),
+                (fx["bundle"], fx["authority_pub"], "SESS-WRONG-ID"),
+            ]:
+                stderr_buf = io.StringIO()
+                with patch("getpass.getpass", side_effect=AssertionError("must not prompt")), patch(
+                    "sys.stderr", stderr_buf
+                ):
+                    rc = key_management_cli.main(
+                        [
+                            "verify-session-key",
+                            sess_arg,
+                            "--private-key-file",
+                            str(fx["private_key"]),
+                            "--bundle-file",
+                            str(bad_bundle),
+                            "--authority-verify-key-file",
+                            str(bad_verify),
+                        ]
+                    )
+                self.assertEqual(rc, 1)
+
+            # 2. Unscoped bundle (session_id=None) rejected
+            unscoped_sk, _, _ = generate_election_keypair("ML-KEM-768")
+            unscoped_auth = mldsa.MLDSA65PrivateKey.generate()
+            unscoped_verify = tmp_dir / "unscoped_auth.pub.pem"
+            unscoped_verify.write_bytes(
+                unscoped_auth.public_key().public_bytes(
+                    encoding=serialization.Encoding.PEM,
+                    format=serialization.PublicFormat.SubjectPublicKeyInfo,
+                )
+            )
+            unscoped_bundle = tmp_dir / "unscoped.bundle.json"
+            unscoped_bundle.write_text(
+                create_signed_public_key_bundle(
+                    unscoped_sk.public_key(), unscoped_auth, kem_alg="ML-KEM-768", session_id=None
+                ),
+                encoding="utf-8",
+            )
+            stderr_unscoped = io.StringIO()
+            with patch("getpass.getpass", side_effect=AssertionError("must not prompt")), patch(
+                "sys.stderr", stderr_unscoped
+            ):
+                rc_unscoped = key_management_cli.main(
+                    [
+                        "verify-session-key",
+                        "SESS-ANY",
+                        "--private-key-file",
+                        str(fx["private_key"]),
+                        "--bundle-file",
+                        str(unscoped_bundle),
+                        "--authority-verify-key-file",
+                        str(unscoped_verify),
+                    ]
+                )
+            self.assertEqual(rc_unscoped, 1)
+            self.assertIn("not bound to a session", stderr_unscoped.getvalue())
+
+            # 3. Expected fingerprint mismatches and malformed hex rejected before prompting
+            wrong_fp = "0" * 64
+            for extra_args in [
+                ["--expected-authority-fingerprint", wrong_fp],
+                ["--expected-session-fingerprint", wrong_fp],
+                ["--expected-session-fingerprint", "not-hex"],
+            ]:
+                stderr_fp = io.StringIO()
+                with patch("getpass.getpass", side_effect=AssertionError("must not prompt")), patch(
+                    "sys.stderr", stderr_fp
+                ):
+                    rc_fp = key_management_cli.main(
+                        [
+                            "verify-session-key",
+                            fx["session_id"],
+                            "--private-key-file",
+                            str(fx["private_key"]),
+                            "--bundle-file",
+                            str(fx["bundle"]),
+                            "--authority-verify-key-file",
+                            str(fx["authority_pub"]),
+                            *extra_args,
+                        ]
+                    )
+                self.assertEqual(rc_fp, 1)
+
+    def test_verify_session_key_refuses_private_key_inside_repo_including_links(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            fx = self._create_restored_fixture(tmp_dir, session_id="SESS-REPO-CHK")
+
+            repo_tmp_dir = Path(tempfile.mkdtemp(dir=key_management_cli.REPO_ROOT))
+            junction_dir = tmp_dir / "junction_to_repo"
+            symlink_path = tmp_dir / "session_symlink.sk.pem"
+            try:
+                repo_priv_copy = repo_tmp_dir / "inside_repo.sk.pem"
+                shutil.copy2(fx["private_key"], repo_priv_copy)
+
+                # 1. Direct private key path inside REPO_ROOT refused before read/prompt
+                stderr_buf = io.StringIO()
+                with patch("pathlib.Path.read_bytes", side_effect=AssertionError("must not read repo key")), patch(
+                    "getpass.getpass", side_effect=AssertionError("must not prompt")
+                ), patch("sys.stderr", stderr_buf):
+                    rc = key_management_cli.main(
+                        [
+                            "verify-session-key",
+                            fx["session_id"],
+                            "--private-key-file",
+                            str(repo_priv_copy),
+                            "--bundle-file",
+                            str(fx["bundle"]),
+                            "--authority-verify-key-file",
+                            str(fx["authority_pub"]),
+                        ]
+                    )
+                self.assertEqual(rc, 1)
+                self.assertIn("inside the repository", stderr_buf.getvalue())
+
+                # 2. Symlink / Windows directory junction outside REPO_ROOT pointing inside REPO_ROOT refused
+                try:
+                    os.symlink(repo_priv_copy, symlink_path)
+                    linked_priv_path = symlink_path
+                except OSError:
+                    subprocess.run(
+                        ["cmd", "/c", "mklink", "/J", str(junction_dir), str(repo_tmp_dir)],
+                        capture_output=True,
+                        text=True,
+                        check=True,
+                    )
+                    linked_priv_path = junction_dir / repo_priv_copy.name
+
+                stderr_buf2 = io.StringIO()
+                with patch("pathlib.Path.read_bytes", side_effect=AssertionError("must not read linked repo key")), patch(
+                    "getpass.getpass", side_effect=AssertionError("must not prompt")
+                ), patch("sys.stderr", stderr_buf2):
+                    rc2 = key_management_cli.main(
+                        [
+                            "verify-session-key",
+                            fx["session_id"],
+                            "--private-key-file",
+                            str(linked_priv_path),
+                            "--bundle-file",
+                            str(fx["bundle"]),
+                            "--authority-verify-key-file",
+                            str(fx["authority_pub"]),
+                        ]
+                    )
+                self.assertEqual(rc2, 1)
+                self.assertIn("inside the repository", stderr_buf2.getvalue())
+            finally:
+                if junction_dir.exists():
+                    junction_dir.rmdir()
+                if symlink_path.is_symlink() or symlink_path.exists():
+                    symlink_path.unlink()
+                shutil.rmtree(repo_tmp_dir, ignore_errors=True)
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import getpass
 import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -29,9 +30,13 @@ from voting.pqc_mlkem import (
     DEFAULT_MLKEM_ALG,
     KEM_SPECS,
     PQCSecurityError,
+    compute_public_key_fingerprint,
     create_signed_public_key_bundle,
+    decrypt_ballot_mlkem,
+    encrypt_ballot_mlkem,
     generate_election_keypair,
     load_authenticated_public_key_from_file,
+    load_tally_private_key,
     save_tally_private_key_pem,
 )
 
@@ -39,6 +44,7 @@ from voting.pqc_mlkem import (
 # Repository root (this file lives in <repo>/cli/). Used to refuse writing keys inside the repo.
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SESSION_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+_VERIFY_SMOKE_PAYLOAD = "01"
 MLDSA_PRIVATE_TYPES = (
     mldsa.MLDSA44PrivateKey,
     mldsa.MLDSA65PrivateKey,
@@ -323,6 +329,112 @@ def create_session_key_artifacts(
     }
 
 
+def _normalize_sha256_fingerprint(value: str, label: str) -> str:
+    if not isinstance(value, str):
+        raise KeyManagementError(f"{label} must be a 64-character SHA-256 hex digest.")
+    normalized = value.strip().lower()
+    if len(normalized) != 64:
+        raise KeyManagementError(f"{label} must be a 64-character SHA-256 hex digest.")
+    try:
+        bytes.fromhex(normalized)
+    except ValueError as exc:
+        raise KeyManagementError(f"{label} must be a valid SHA-256 hex digest.") from exc
+    return normalized
+
+
+def verify_session_key_artifacts(
+    session_id: str,
+    private_key_file: Path | str,
+    bundle_file: Path | str,
+    authority_verify_key_file: Path | str,
+    expected_authority_fingerprint: Optional[str] = None,
+    expected_session_fingerprint: Optional[str] = None,
+) -> Dict[str, str]:
+    """
+    Read-only offline verification of a restored ML-KEM session private key against
+    its signed, session-bound public bundle, authority verification key, optional
+    ceremony-log fingerprints, and an in-memory encrypt/decrypt smoke test.
+    """
+    sid = _validate_session_id(session_id)
+    expected_auth_fp = (
+        _normalize_sha256_fingerprint(expected_authority_fingerprint, "expected_authority_fingerprint")
+        if expected_authority_fingerprint is not None
+        else None
+    )
+    expected_sess_fp = (
+        _normalize_sha256_fingerprint(expected_session_fingerprint, "expected_session_fingerprint")
+        if expected_session_fingerprint is not None
+        else None
+    )
+
+    priv_input_path = Path(private_key_file)
+    if _is_within_repo(priv_input_path):
+        raise KeyManagementError(
+            "Refusing to read an ML-KEM private key inside the repository directory."
+        )
+    priv_path = priv_input_path.resolve()
+    if not priv_path.is_file():
+        raise KeyManagementError(f"ML-KEM private key file not found: {priv_path}")
+
+    verify_path = Path(authority_verify_key_file).resolve()
+    if not verify_path.is_file():
+        raise KeyManagementError(f"Authority verification key file not found: {verify_path}")
+    try:
+        authority_verify_key = serialization.load_pem_public_key(verify_path.read_bytes())
+    except Exception as exc:
+        raise KeyManagementError(f"Failed to load authority verification public key: {exc}") from exc
+
+    bundle_path = Path(bundle_file).resolve()
+    auth_pk = load_authenticated_public_key_from_file(
+        bundle_path,
+        authority_verify_key=authority_verify_key,
+        expected_session_id=sid,
+        require_session_binding=True,
+    )
+
+    if not hasattr(authority_verify_key, "public_bytes_raw"):
+        raise KeyManagementError("Authority verification key does not expose raw public key bytes.")
+    authority_fp = compute_public_key_fingerprint(authority_verify_key.public_bytes_raw())
+
+    if expected_auth_fp is not None and not hmac.compare_digest(authority_fp, expected_auth_fp):
+        raise KeyManagementError("Authority verification key fingerprint does not match expected fingerprint.")
+    if expected_sess_fp is not None and not hmac.compare_digest(auth_pk.fingerprint_sha256, expected_sess_fp):
+        raise KeyManagementError("Session bundle public-key fingerprint does not match expected fingerprint.")
+
+    passphrase = getpass.getpass("ML-KEM private key passphrase: ")
+    if not passphrase:
+        raise KeyManagementError("ML-KEM private key passphrase cannot be empty.")
+
+    private_key = load_tally_private_key(
+        priv_path,
+        password=passphrase.encode("utf-8"),
+        kem_alg=auth_pk.kem_alg,
+    )
+    sk_fp = compute_public_key_fingerprint(private_key.public_key().public_bytes_raw())
+    if not hmac.compare_digest(sk_fp, auth_pk.fingerprint_sha256):
+        raise KeyManagementError("Restored private key fingerprint does not match authenticated bundle.")
+    if expected_sess_fp is not None and not hmac.compare_digest(sk_fp, expected_sess_fp):
+        raise KeyManagementError("Restored private key fingerprint does not match expected fingerprint.")
+
+    envelope = encrypt_ballot_mlkem(
+        _VERIFY_SMOKE_PAYLOAD,
+        auth_pk,
+        session_id=sid,
+        require_session_binding=True,
+    )
+    recovered = decrypt_ballot_mlkem(envelope, private_key, session_id=sid)
+    if recovered != _VERIFY_SMOKE_PAYLOAD:
+        raise KeyManagementError("In-memory encrypt/decrypt smoke check failed.")
+
+    return {
+        "status": "verified",
+        "session_id": sid,
+        "kem_alg": auth_pk.kem_alg,
+        "authority_fingerprint_sha256": authority_fp,
+        "session_fingerprint_sha256": sk_fp,
+    }
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Offline prototype ML-KEM key-management CLI (not HSM/production custody)."
@@ -370,6 +482,37 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         help="Output path (outside repository) for SubjectPublicKeyInfo PEM public verification key",
     )
+
+    verify_cmd = subparsers.add_parser(
+        "verify-session-key",
+        help="Read-only verification of a restored ML-KEM private key against its signed session bundle.",
+    )
+    verify_cmd.add_argument("session_id", help="Exact voting session ID bound to the bundle")
+    verify_cmd.add_argument(
+        "--private-key-file",
+        required=True,
+        help="Path (outside repository) to passphrase-encrypted ML-KEM private key PEM",
+    )
+    verify_cmd.add_argument(
+        "--bundle-file",
+        required=True,
+        help="Path to signed ML-KEM public-key bundle JSON",
+    )
+    verify_cmd.add_argument(
+        "--authority-verify-key-file",
+        required=True,
+        help="Path to authority SubjectPublicKeyInfo PEM verification key",
+    )
+    verify_cmd.add_argument(
+        "--expected-authority-fingerprint",
+        default=None,
+        help="Optional expected SHA-256 hex fingerprint of the authority verification public key",
+    )
+    verify_cmd.add_argument(
+        "--expected-session-fingerprint",
+        default=None,
+        help="Optional expected SHA-256 hex fingerprint of the session ML-KEM public key",
+    )
     return parser
 
 
@@ -391,6 +534,17 @@ def main(argv: Optional[List[str]] = None) -> int:
             summary = generate_authority_keypair_files(
                 private_key_file=args.private_key_file,
                 public_key_file=args.public_key_file,
+            )
+            print(json.dumps(summary, indent=2, sort_keys=True))
+            return 0
+        if args.command == "verify-session-key":
+            summary = verify_session_key_artifacts(
+                session_id=args.session_id,
+                private_key_file=args.private_key_file,
+                bundle_file=args.bundle_file,
+                authority_verify_key_file=args.authority_verify_key_file,
+                expected_authority_fingerprint=args.expected_authority_fingerprint,
+                expected_session_fingerprint=args.expected_session_fingerprint,
             )
             print(json.dumps(summary, indent=2, sort_keys=True))
             return 0
