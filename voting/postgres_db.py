@@ -6,6 +6,13 @@ from pathlib import Path
 import csv
 import uuid
 
+from voting.audit_ledger import (
+    GENESIS_PREV_HASH,
+    compute_encrypted_payload_hash,
+    compute_ledger_block_hash,
+    validate_session_id,
+)
+
 try:
     import psycopg2
     from psycopg2 import pool
@@ -281,6 +288,9 @@ class PostgresVotingRepository:
         except ValueError:
             raise ValueError(f"Invalid reservation token format: {reservation_token}")
 
+        sid = validate_session_id(session_id)
+        payload_hash = compute_encrypted_payload_hash(encrypted_payload)
+
         conn = self.get_connection()
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -289,26 +299,48 @@ class PostgresVotingRepository:
                     SET status = 'COMMITTED', reservation_token = NULL
                     WHERE session_id = %s AND voter_id = %s AND reservation_token = %s AND status = 'PENDING'
                       AND reserved_at >= CURRENT_TIMESTAMP - INTERVAL '5 minutes'
-                """, (session_id, voter_id, reservation_token))
+                """, (sid, voter_id, reservation_token))
 
                 if cur.rowcount == 0:
                     raise ValueError("Reservation is stale, expired, or invalid.")
 
-                cur.execute("INSERT INTO ballots (session_id, encrypted_vote_payload) VALUES (%s, %s) RETURNING ballot_id", (session_id, encrypted_payload))
+                cur.execute("INSERT INTO ballots (session_id, encrypted_vote_payload) VALUES (%s, %s) RETURNING ballot_id", (sid, encrypted_payload))
                 ballot_id = cur.fetchone()['ballot_id']
 
-                cur.execute("SELECT block_index FROM audit_ledger WHERE session_id = %s ORDER BY block_index DESC LIMIT 1", (session_id,))
+                # Acquire a transaction-scoped per-session advisory lock (2-arg integer signature)
+                # before reading the session's ledger tail so concurrent finalizations serialize cleanly.
+                cur.execute(
+                    "SELECT pg_advisory_xact_lock(hashtext('audit_ledger'), hashtext(%s))",
+                    (sid,),
+                )
+
+                cur.execute(
+                    "SELECT block_index, block_hash FROM audit_ledger WHERE session_id = %s ORDER BY block_index DESC LIMIT 1",
+                    (sid,),
+                )
                 last_block = cur.fetchone()
 
                 new_index = last_block['block_index'] + 1 if last_block else 0
+                prev_hash = last_block['block_hash'] if last_block else GENESIS_PREV_HASH
+                block_timestamp = datetime.now(timezone.utc)
+                block_hash = compute_ledger_block_hash(
+                    session_id=sid,
+                    block_index=new_index,
+                    timestamp=block_timestamp,
+                    payload_hash=payload_hash,
+                    prev_hash=prev_hash,
+                )
 
                 cur.execute("""
-                    INSERT INTO audit_ledger (session_id, block_index, timestamp, encrypted_vote_payload)
-                    VALUES (%s, %s, CURRENT_TIMESTAMP, %s)
-                """, (session_id, new_index, encrypted_payload))
+                    INSERT INTO audit_ledger (
+                        session_id, block_index, timestamp, encrypted_vote_payload,
+                        payload_hash, prev_hash, block_hash
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                """, (sid, new_index, block_timestamp, encrypted_payload, payload_hash, prev_hash, block_hash))
 
                 receipt_id = str(uuid.uuid4())
-                cur.execute("UPDATE voter_participation SET receipt_id = %s WHERE session_id = %s AND voter_id = %s", (receipt_id, session_id, voter_id))
+                cur.execute("UPDATE voter_participation SET receipt_id = %s WHERE session_id = %s AND voter_id = %s", (receipt_id, sid, voter_id))
 
                 conn.commit()
                 return receipt_id
