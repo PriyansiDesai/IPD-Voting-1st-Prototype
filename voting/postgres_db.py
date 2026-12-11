@@ -11,6 +11,7 @@ from voting.audit_ledger import (
     compute_encrypted_payload_hash,
     compute_ledger_block_hash,
     validate_session_id,
+    verify_ledger_records,
 )
 
 try:
@@ -444,6 +445,42 @@ class PostgresVotingRepository:
                 return [dict(row) for row in cur.fetchall()]
         finally:
             self.pool.putconn(conn)
+
+    def verify_session_ledger(self, session_id: str) -> Dict[str, Any]:
+        """
+        Verifies a session's persistent audit_ledger chain and ballot parity inside a
+        read-only REPEATABLE READ snapshot. Returns validity, counts, and error details
+        without returning payloads or voter data.
+
+        Limitation: A hash chain alone cannot detect a full database rewrite from block 0
+        or deletion of an entire tail without an independently stored checkpoint.
+        """
+        sid = validate_session_id(session_id)
+        conn = self.get_connection()
+        try:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+                cur.execute(
+                    """
+                    SELECT block_index, timestamp, encrypted_vote_payload, payload_hash, prev_hash, block_hash
+                    FROM audit_ledger
+                    WHERE session_id = %s
+                    ORDER BY block_index ASC
+                    """,
+                    (sid,),
+                )
+                ledger_rows = [dict(row) for row in cur.fetchall()]
+                cur.execute(
+                    "SELECT encrypted_vote_payload FROM ballots WHERE session_id = %s",
+                    (sid,),
+                )
+                ballot_payloads = [row["encrypted_vote_payload"] for row in cur.fetchall()]
+            return verify_ledger_records(sid, ledger_rows, ballot_payloads)
+        finally:
+            try:
+                conn.rollback()
+            finally:
+                self.pool.putconn(conn)
 
     def has_voter_voted(self, session_id: str, voter_id: str) -> bool:
         conn = self.get_connection()
