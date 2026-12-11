@@ -61,6 +61,9 @@ class _FakeReadCursor:
         self.conn.statements.append((q, params))
         if q.startswith("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"):
             self._rows = []
+            self._one = None
+        elif "FROM voting_sessions" in q:
+            self._one = (1,) if self.conn.session_exists else None
         elif "FROM audit_ledger" in q:
             self._rows = [dict(r) for r in self.conn.ledger_rows]
         elif "FROM ballots" in q:
@@ -68,14 +71,18 @@ class _FakeReadCursor:
         else:
             raise AssertionError(f"Unexpected SQL in verify_session_ledger: {q}")
 
+    def fetchone(self):
+        return self._one
+
     def fetchall(self):
         return list(self._rows)
 
 
 class _FakeReadConn:
-    def __init__(self, ledger_rows, ballot_payloads):
+    def __init__(self, ledger_rows, ballot_payloads, session_exists=True):
         self.ledger_rows = ledger_rows
         self.ballot_payloads = ballot_payloads
+        self.session_exists = session_exists
         self.statements = []
         self.rolled_back = False
         self.committed = False
@@ -91,8 +98,8 @@ class _FakeReadConn:
 
 
 class TestVerifySessionLedgerUnit(unittest.TestCase):
-    def _verify_via_mock_repo(self, session_id, ledger_rows, ballot_payloads):
-        fake_conn = _FakeReadConn(ledger_rows, ballot_payloads)
+    def _verify_via_mock_repo(self, session_id, ledger_rows, ballot_payloads, session_exists=True):
+        fake_conn = _FakeReadConn(ledger_rows, ballot_payloads, session_exists=session_exists)
         fake_pool = MagicMock()
         fake_pool.getconn.return_value = fake_conn
         fake_pg = MagicMock()
@@ -106,8 +113,18 @@ class TestVerifySessionLedgerUnit(unittest.TestCase):
         return result, fake_conn
 
     def test_valid_empty_and_multi_block_chain_with_read_only_snapshot(self):
-        # Empty session
-        empty_res, empty_conn = self._verify_via_mock_repo("SESS-EMPTY", [], [])
+        # Nonexistent session is NOT reported as a valid empty election
+        missing_res, missing_conn = self._verify_via_mock_repo(
+            "SESS-DOES-NOT-EXIST", [], [], session_exists=False
+        )
+        self.assertFalse(missing_res["valid"])
+        self.assertEqual(missing_res["error_category"], "session_not_found")
+        self.assertIsNone(missing_res["block_index"])
+        self.assertIsNone(missing_res["head_block_hash"])
+        self.assertTrue(missing_conn.rolled_back)
+
+        # Real empty session with 0 ballots IS valid
+        empty_res, empty_conn = self._verify_via_mock_repo("SESS-EMPTY", [], [], session_exists=True)
         self.assertTrue(empty_res["valid"])
         self.assertEqual(empty_res["block_count"], 0)
         self.assertEqual(empty_res["ballot_count"], 0)
@@ -135,8 +152,9 @@ class TestVerifySessionLedgerUnit(unittest.TestCase):
         # Consistent read-only REPEATABLE READ snapshot started before SELECTs
         sqls = [q for q, _ in conn.statements]
         self.assertEqual(sqls[0], "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-        self.assertIn("FROM audit_ledger", sqls[1])
-        self.assertIn("FROM ballots", sqls[2])
+        self.assertIn("FROM voting_sessions", sqls[1])
+        self.assertIn("FROM audit_ledger", sqls[2])
+        self.assertIn("FROM ballots", sqls[3])
         self.assertTrue(conn.rolled_back)
         self.assertFalse(conn.committed)
 
@@ -384,6 +402,17 @@ class TestVerifySessionLedgerPostgres(unittest.TestCase):
         repo = postgres_db.PostgresVotingRepository(TEST_DATABASE_URL)
         sid = fx["session_id"]
         try:
+            # 0a. Nonexistent session fails with session_not_found (not valid empty election)
+            missing_res = repo.verify_session_ledger(f"MISSING_{sid}")
+            self.assertFalse(missing_res["valid"])
+            self.assertEqual(missing_res["error_category"], "session_not_found")
+
+            # 0b. Real empty session (0 ballots) is valid
+            empty_res = repo.verify_session_ledger(sid)
+            self.assertTrue(empty_res["valid"])
+            self.assertEqual(empty_res["block_count"], 0)
+            self.assertEqual(empty_res["ballot_count"], 0)
+
             for idx, vid in enumerate(fx["voter_ids"]):
                 ok, tok, _ = repo.reserve_vote(sid, vid, str(uuid.uuid4()))
                 self.assertTrue(ok)

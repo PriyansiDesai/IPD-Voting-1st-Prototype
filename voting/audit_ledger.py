@@ -162,6 +162,7 @@ def verify_ledger_records(
     session_id: str,
     ledger_rows: Sequence[Mapping[str, Any]],
     ballot_payloads: Sequence[str],
+    session_exists: bool = True,
 ) -> Dict[str, Any]:
     """
     Verifies a session's ordered audit_ledger rows and compares encrypted payloads
@@ -200,6 +201,15 @@ def verify_ledger_records(
             "missing_in_ledger_count": missing_in_ledger_count,
             "extra_in_ledger_count": extra_in_ledger_count,
         }
+
+    if not session_exists:
+        return _result(
+            valid=False,
+            head_block_hash=None,
+            error_category="session_not_found",
+            block_index=None,
+            error_detail=f"Session '{sid}' not found.",
+        )
 
     expected_index = 0
     expected_prev = GENESIS_PREV_HASH

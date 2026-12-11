@@ -460,6 +460,10 @@ class PostgresVotingRepository:
         try:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+                cur.execute("SELECT 1 FROM voting_sessions WHERE session_id = %s", (sid,))
+                session_exists = cur.fetchone() is not None
+                if not session_exists:
+                    return verify_ledger_records(sid, [], [], session_exists=False)
                 cur.execute(
                     """
                     SELECT block_index, timestamp, encrypted_vote_payload, payload_hash, prev_hash, block_hash
@@ -475,7 +479,7 @@ class PostgresVotingRepository:
                     (sid,),
                 )
                 ballot_payloads = [row["encrypted_vote_payload"] for row in cur.fetchall()]
-            return verify_ledger_records(sid, ledger_rows, ballot_payloads)
+            return verify_ledger_records(sid, ledger_rows, ballot_payloads, session_exists=True)
         finally:
             try:
                 conn.rollback()
